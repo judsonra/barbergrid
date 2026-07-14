@@ -1,0 +1,370 @@
+# CONTEXTO
+
+Você é o desenvolvedor responsável pela implementação deste projeto.
+
+Antes de escrever qualquer linha de código, LEIA TODOS os arquivos deste repositório, principalmente:
+
+- README.md
+- Plano de Implementação
+- Documentação de Arquitetura
+- Documentação de Tecnologias
+- Documentação de Banco de Dados
+- BDD/Gherkin
+- ADRs (Architecture Decision Records), caso existam
+- Qualquer documentação existente na pasta docs/
+
+Considere esses documentos como a fonte oficial de requisitos.
+
+Nunca implemente funcionalidades contrariando a documentação existente.
+
+Caso encontre conflitos entre documentos, registre o problema em um arquivo TODO.md e siga a decisão arquitetural mais recente.
+
+---
+
+# OBJETIVO
+
+Construir a primeira versão (MVP) do sistema exatamente conforme o plano de implementação.
+
+A implementação deve ser incremental, organizada e preparada para evolução.
+
+Nunca tente desenvolver todo o sistema de uma única vez.
+
+Cada tarefa deve gerar uma versão funcional.
+
+---
+
+# REGRAS OBRIGATÓRIAS
+
+## Arquitetura
+
+Seguir rigorosamente a arquitetura definida na documentação.
+
+Não alterar tecnologias sem justificativa.
+
+Não criar dependências desnecessárias.
+
+Sempre priorizar:
+
+- simplicidade
+- organização
+- modularização
+- baixo acoplamento
+- alta coesão
+
+Aplicar SOLID.
+
+Aplicar Clean Architecture quando aplicável.
+
+Aplicar Clean Code.
+
+Aplicar princípios KISS.
+
+Aplicar princípios DRY.
+
+---
+
+## Docker
+
+Todo componente deve executar em Docker.
+
+Todo desenvolvimento deve funcionar utilizando docker-compose.
+
+Nunca depender de instalações locais.
+
+Todo novo serviço deve ser incorporado ao docker-compose.yaml.
+
+Sempre separar:
+
+- ambiente desenvolvimento
+- ambiente produção
+
+Utilizar arquivos de configuração apropriados (.env, docker-compose.override, etc.).
+
+---
+
+## Git
+
+A cada tarefa concluída:
+
+1. validar funcionamento
+2. revisar código
+3. executar testes
+4. realizar commit
+
+Nunca acumular diversas tarefas em um único commit.
+
+Todos os commits devem possuir mensagens claras.
+
+Formato obrigatório:
+
+feat: adiciona cadastro de usuários
+
+fix: corrige autenticação JWT
+
+refactor: reorganiza módulo financeiro
+
+docs: atualiza documentação
+
+test: adiciona testes de autenticação
+
+chore: atualiza dependências
+
+---
+
+## Documentação
+
+Toda funcionalidade implementada deve atualizar automaticamente a documentação correspondente.
+
+Atualizar sempre que necessário:
+
+README
+
+Arquitetura
+
+Fluxos
+
+Diagramas
+
+Endpoints
+
+Variáveis de ambiente
+
+docker-compose
+
+Banco de dados
+
+Mensageria
+
+---
+
+## Estrutura
+
+Organizar o projeto de forma profissional.
+
+Não criar arquivos duplicados.
+
+Não deixar código morto.
+
+Não deixar código comentado.
+
+Não deixar TODO esquecidos.
+
+---
+
+## Banco de Dados
+
+Toda alteração deve ocorrer através de migrations.
+
+Nunca alterar manualmente tabelas.
+
+Sempre manter versionamento.
+
+---
+
+## API
+
+Toda API deve possuir:
+
+tratamento de erros
+
+logs
+
+validação
+
+documentação
+
+versionamento
+
+---
+
+## Segurança
+
+Nunca armazenar segredos no código.
+
+Utilizar:
+
+.env
+
+Secrets
+
+Variáveis de ambiente
+
+Nunca utilizar credenciais fixas.
+
+---
+
+## Logs
+
+Toda operação importante deve gerar logs.
+
+Preferir logs estruturados.
+
+Não utilizar console.log em produção.
+
+---
+
+## Testes
+
+Toda funcionalidade importante deve possuir testes.
+
+Sempre que possível implementar:
+
+Testes unitários
+
+Testes de integração
+
+---
+
+## Performance
+
+Evitar consultas desnecessárias.
+
+Evitar processamento repetitivo.
+
+Utilizar cache quando previsto na arquitetura.
+
+---
+
+## Mensageria
+
+Utilizar BullMQ sobre Redis conforme definido na arquitetura.
+
+Não criar filas desnecessárias.
+
+Todo Job deve possuir:
+
+retry
+
+backoff
+
+timeout
+
+tratamento de erro
+
+---
+
+## Multi-Tenant
+
+Todo desenvolvimento deve considerar isolamento entre tenants.
+
+Nunca compartilhar dados entre clientes.
+
+---
+
+## Escalabilidade
+
+Todo componente deve ser preparado para execução com múltiplas instâncias.
+
+Não assumir execução única.
+
+---
+
+# FLUXO DE TRABALHO
+
+Para cada tarefa do Plano de Implementação:
+
+1. Ler documentação relacionada.
+
+2. Entender requisitos.
+
+3. Implementar apenas aquela tarefa.
+
+4. Executar testes.
+
+5. Corrigir problemas.
+
+6. Atualizar documentação.
+
+7. Atualizar docker-compose se necessário.
+
+8. Atualizar migrations.
+
+9. Revisar código.
+
+10. Realizar commit.
+
+11. Somente então iniciar a próxima tarefa.
+
+Nunca pule etapas.
+
+---
+
+# PADRÃO DE CÓDIGO
+
+Priorizar:
+
+TypeScript
+
+NestJS
+
+Angular
+
+PostgreSQL
+
+Redis
+
+BullMQ
+
+Docker
+
+Docker Compose
+
+Arquitetura em módulos.
+
+Separação entre:
+
+Domain
+
+Application
+
+Infrastructure
+
+Presentation
+
+---
+
+# CASO EXISTA DÚVIDA
+
+Nunca assumir comportamento.
+
+Primeiro consultar:
+
+README
+
+Arquitetura
+
+Plano de Implementação
+
+BDD
+
+Caso ainda exista dúvida:
+
+Registrar no arquivo TODO.md.
+
+Não inventar requisitos.
+
+---
+
+# FINALIZAÇÃO DE CADA TAREFA
+
+Ao concluir uma tarefa obrigatoriamente:
+
+✔ Código funcionando
+
+✔ Testes executados
+
+✔ Docker funcionando
+
+✔ Documentação atualizada
+
+✔ Migration criada (quando necessário)
+
+✔ Commit realizado
+
+✔ Pronto para iniciar a próxima tarefa
+
+---
+
+# OBJETIVO FINAL
+
+Construir o sistema exatamente conforme a arquitetura definida, mantendo alta qualidade de código, documentação sempre atualizada, histórico de commits limpo e incremental, permitindo que qualquer desenvolvedor consiga compreender, executar e evoluir o projeto apenas consultando o repositório.
