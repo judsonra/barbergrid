@@ -34,6 +34,11 @@ export class ApiService {
     return this.http.get<T>(`${this.baseUrl}/${path}`);
   }
 
+  /** GET com query params, retornando um tipo arbitrário (ex.: array ou objeto). */
+  query<T>(path: string, params?: QueryParams): Observable<T> {
+    return this.http.get<T>(`${this.baseUrl}/${path}`, { params: this.buildParams(params) });
+  }
+
   post<T>(path: string, body: unknown): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}/${path}`, body);
   }

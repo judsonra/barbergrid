@@ -1,0 +1,209 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Agenda</h1>
+    @if (profile.canManage() || profile.role() === 'RECEPTIONIST') {
+      <p-button label="Novo agendamento" icon="pi pi-plus" (onClick)="openBooking()" />
+    }
+  </div>
+
+  <div class="toolbar-filters">
+    <p-button
+      icon="pi pi-chevron-left"
+      severity="secondary"
+      text="true"
+      (onClick)="shiftDate(-1)"
+    />
+    <p-button label="Hoje" severity="secondary" (onClick)="goToday()" />
+    <p-button
+      icon="pi pi-chevron-right"
+      severity="secondary"
+      text="true"
+      (onClick)="shiftDate(1)"
+    />
+    <strong style="min-width: 8rem"
+      >{{ view() === 'week' ? 'Semana de ' : '' }}{{ dateISO() }}</strong
+    >
+
+    <p-button
+      [label]="'Dia'"
+      [severity]="view() === 'day' ? 'primary' : 'secondary'"
+      (onClick)="setView('day')"
+    />
+    <p-button
+      [label]="'Semana'"
+      [severity]="view() === 'week' ? 'primary' : 'secondary'"
+      (onClick)="setView('week')"
+    />
+  </div>
+
+  <div class="toolbar-filters">
+    <p-select
+      [options]="units()"
+      [(ngModel)]="unitId"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Unidade"
+      [showClear]="true"
+      (onChange)="reload()"
+    />
+    <p-select
+      [options]="schedules()"
+      [(ngModel)]="scheduleId"
+      optionLabel="displayName"
+      optionValue="id"
+      placeholder="Agenda"
+      [showClear]="true"
+      (onChange)="reload()"
+    />
+    <p-select
+      [options]="professionals()"
+      [(ngModel)]="professionalId"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Profissional"
+      [showClear]="true"
+      (onChange)="reload()"
+    />
+  </div>
+
+  @if (loading()) {
+    <p><i class="pi pi-spin pi-spinner"></i> Carregando…</p>
+  } @else if (groups().length === 0) {
+    <p>Nenhum agendamento no período.</p>
+  } @else {
+    @for (group of groups(); track group.dateISO) {
+      <section class="day-group">
+        <h2>{{ group.label }}</h2>
+        <ul class="appointment-list">
+          @for (a of group.appointments; track a.id) {
+            <li class="appointment-row">
+              <span class="appt-time">{{ time(a.startAt) }}–{{ time(a.endAt) }}</span>
+              <span class="appt-main">
+                <strong>{{ a.customerName }}</strong> · {{ a.serviceName }}
+                <br />
+                <small
+                  >{{ a.operationalScheduleName }} ·
+                  {{ a.professionalName ?? 'Sem profissional' }}</small
+                >
+              </span>
+              <p-tag [value]="statusLabel(a.status)" [severity]="statusSeverity(a.status)" />
+              <span class="appt-actions">
+                @if (canConfirm(a)) {
+                  <p-button label="Confirmar" size="small" text="true" (onClick)="confirm(a)" />
+                }
+                @if (canStart(a)) {
+                  <p-button label="Iniciar" size="small" text="true" (onClick)="start(a)" />
+                }
+                @if (canComplete(a)) {
+                  <p-button label="Concluir" size="small" text="true" (onClick)="complete(a)" />
+                }
+                @if (canCancel(a)) {
+                  <p-button
+                    label="Cancelar"
+                    size="small"
+                    severity="danger"
+                    text="true"
+                    (onClick)="cancel(a)"
+                  />
+                  <p-button
+                    label="Faltou"
+                    size="small"
+                    severity="danger"
+                    text="true"
+                    (onClick)="noShow(a)"
+                  />
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+<p-dialog
+  header="Novo agendamento"
+  [(visible)]="bookingVisible"
+  [modal]="true"
+  [style]="{ width: '34rem' }"
+>
+  <div class="field">
+    <label for="bookSchedule">Agenda</label>
+    <p-select
+      id="bookSchedule"
+      [options]="schedules()"
+      [(ngModel)]="bookScheduleId"
+      optionLabel="displayName"
+      optionValue="id"
+      placeholder="Selecione a agenda"
+    />
+  </div>
+  <div class="field">
+    <label for="bookService">Serviço</label>
+    <p-select
+      id="bookService"
+      [options]="services()"
+      [(ngModel)]="bookServiceId"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Selecione o serviço"
+    />
+  </div>
+  <div class="field">
+    <label for="bookCustomer">Cliente</label>
+    <p-select
+      id="bookCustomer"
+      [options]="customers()"
+      [(ngModel)]="bookCustomerId"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Selecione o cliente"
+      [filter]="true"
+    />
+  </div>
+  <div class="field">
+    <label for="bookDate">Data</label>
+    <input type="date" id="bookDate" [(ngModel)]="bookDateISO" />
+  </div>
+  <p-button
+    label="Buscar horários"
+    icon="pi pi-search"
+    severity="secondary"
+    (onClick)="searchSlots()"
+    [disabled]="!bookScheduleId || !bookServiceId"
+  />
+
+  @if (slotsLoading()) {
+    <p><i class="pi pi-spin pi-spinner"></i> Buscando…</p>
+  } @else if (slots().length > 0) {
+    <div class="slots-grid">
+      @for (slot of slots(); track slot.startAt) {
+        <p-button
+          [label]="slotLabel(slot)"
+          size="small"
+          [severity]="selectedSlot === slot ? 'primary' : 'secondary'"
+          [outlined]="selectedSlot !== slot"
+          (onClick)="selectedSlot = slot"
+        />
+      }
+    </div>
+  } @else {
+    <p><small>Nenhum horário disponível para a data selecionada.</small></p>
+  }
+
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      text="true"
+      (onClick)="bookingVisible.set(false)"
+    />
+    <p-button
+      label="Agendar"
+      icon="pi pi-check"
+      (onClick)="book()"
+      [disabled]="!bookCustomerId || !selectedSlot"
+    />
+  </ng-template>
+</p-dialog>

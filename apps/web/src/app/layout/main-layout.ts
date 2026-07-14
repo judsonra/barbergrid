@@ -21,7 +21,8 @@ export class MainLayout {
   protected readonly profile = inject(ProfileService);
 
   protected readonly nav: INavItem[] = [
-    { label: 'Agendas', icon: 'pi pi-calendar', path: '/schedules' },
+    { label: 'Agenda', icon: 'pi pi-calendar-clock', path: '/agenda' },
+    { label: 'Agendas Op.', icon: 'pi pi-calendar', path: '/schedules' },
     { label: 'Unidades', icon: 'pi pi-building', path: '/units' },
     { label: 'Profissionais', icon: 'pi pi-users', path: '/professionals' },
     { label: 'Serviços', icon: 'pi pi-tags', path: '/services' },
