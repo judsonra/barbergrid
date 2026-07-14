@@ -27,8 +27,11 @@ test: ## Executa os testes de todos os workspaces dentro do container
 lint: ## Executa lint de todos os workspaces dentro do container
 	$(COMPOSE_DEV) run --rm --no-deps api npm run lint
 
-migrate: ## Executa as migrations do banco (disponível a partir da Fase 1)
-	@echo "Migrations serão adicionadas na Fase 1 (MVP-0101)."
+migrate: ## Aplica as migrations pendentes no banco de desenvolvimento
+	$(COMPOSE_DEV) run --rm api npm run prisma:deploy --workspace @barbershop/api
+
+migrate-new: ## Cria uma nova migration a partir do schema (uso: make migrate-new name=descricao)
+	$(COMPOSE_DEV) run --rm api npm run prisma:migrate --workspace @barbershop/api -- --name $(name)
 
 seed: ## Popula dados de desenvolvimento (disponível a partir da Fase 7)
 	@echo "Seed será adicionado na Fase 7 (MVP-0701)."

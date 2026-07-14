@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IHealthCheckResponse, IHealthReadyResponse } from '@barbershop/contracts';
+import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 const SERVICE_NAME = 'api';
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prismaService: PrismaService,
+  ) {}
 
   live(): IHealthCheckResponse {
     return {
@@ -17,12 +21,15 @@ export class HealthService {
     };
   }
 
-  ready(): IHealthReadyResponse {
-    // Verificações reais de dependências (PostgreSQL, Redis) serão adicionadas
-    // quando os respectivos clients existirem (Fases 1 e 4 do plano).
+  async ready(): Promise<IHealthReadyResponse> {
+    const databaseHealthy = await this.prismaService.isHealthy();
+
     return {
       ...this.live(),
-      dependencies: {},
+      status: databaseHealthy ? 'ok' : 'error',
+      dependencies: {
+        database: databaseHealthy ? 'ok' : 'error',
+      },
     };
   }
 }

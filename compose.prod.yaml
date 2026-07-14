@@ -1,6 +1,23 @@
 # Override de produção: imagens imutáveis, healthchecks, limites e Traefik como único ponto exposto.
 # Uso: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod up -d
 services:
+  # Serviço one-shot: aplica migrations e termina antes de a API atender tráfego.
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: build
+    image: barbershop/migrate:${APP_VERSION:?APP_VERSION obrigatoria em producao}
+    command: ['npm', 'run', 'prisma:deploy', '--workspace', '@barbershop/api']
+    restart: 'no'
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-barbershop}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obrigatoria}@postgres:5432/${POSTGRES_DB:-barbershop}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
   api:
     image: barbershop/api:${APP_VERSION:?APP_VERSION obrigatoria em producao}
     restart: unless-stopped
@@ -8,6 +25,8 @@ services:
       NODE_ENV: production
       APP_ENV: production
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:

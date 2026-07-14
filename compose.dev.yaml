@@ -6,8 +6,11 @@ services:
       target: deps
     command: ['npm', 'run', 'start:dev', '--workspace', '@barbershop/api']
     working_dir: /repo
+    user: '${DEV_UID:-1000}:${DEV_GID:-1000}'
     environment:
       NODE_ENV: development
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
     volumes:
       - .:/repo
     ports:
@@ -18,8 +21,11 @@ services:
       target: deps
     command: ['npm', 'run', 'start:dev', '--workspace', '@barbershop/worker']
     working_dir: /repo
+    user: '${DEV_UID:-1000}:${DEV_GID:-1000}'
     environment:
       NODE_ENV: development
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
     volumes:
       - .:/repo
     ports:
@@ -42,6 +48,10 @@ services:
         '4200',
       ]
     working_dir: /repo
+    user: '${DEV_UID:-1000}:${DEV_GID:-1000}'
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
     volumes:
       - .:/repo
     ports:
