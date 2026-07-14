@@ -4,6 +4,38 @@
 
 ---
 
+# Como executar
+
+Pré-requisitos: Docker com Compose v2 e GNU Make. Nenhuma instalação local adicional.
+
+```bash
+# 1. Criar o arquivo de ambiente de desenvolvimento
+make setup            # copia .env.dev.example para .env.dev
+
+# 2. Subir o ambiente completo (api, worker, web, postgres, redis, keycloak, minio, mailpit)
+make dev
+
+# 3. Acompanhar
+make ps               # estado dos serviços
+make logs             # logs agregados
+```
+
+Serviços em desenvolvimento:
+
+| Serviço        | URL                          |
+| -------------- | ---------------------------- |
+| Web (Angular)  | http://localhost:4200        |
+| API (NestJS)   | http://localhost:3000/api/v1 |
+| Keycloak       | http://localhost:8081        |
+| MinIO Console  | http://localhost:9001        |
+| Mailpit        | http://localhost:8025        |
+
+Outros comandos: `make help` lista todos (`test`, `lint`, `build`, `down`, `clean`, `prod-config`, `prod-up`).
+
+A implementação segue o Plano de Implementação em `docs/`; conflitos entre documentos estão registrados em [TODO.md](TODO.md).
+
+---
+
 # Objetivo
 
 Desenvolver uma plataforma SaaS moderna para gerenciamento de barbearias, preparada para operar em milhares de estabelecimentos simultaneamente.
