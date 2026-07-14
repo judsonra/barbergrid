@@ -9,6 +9,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     super({
       adapter: new PrismaPg({
         connectionString: configService.getOrThrow<string>('DATABASE_URL'),
+        // Sessão do banco em UTC: instantes são persistidos e lidos em UTC,
+        // independente do fuso do host. O fuso de negócio (TZ) é aplicado na
+        // camada de aplicação (Intl), nunca no banco.
+        options: '-c timezone=UTC',
       }),
     });
   }

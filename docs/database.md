@@ -10,7 +10,7 @@ modelo de **Agenda Operacional** (base da cobrança por agendas ativas).
 - PostgreSQL 17; migrations exclusivamente via Prisma (`apps/api/prisma/migrations`).
 - Tabelas e colunas em `snake_case`; chaves primárias UUIDv7.
 - **Toda entidade de negócio possui `tenant_id`** com FK para `tenants` (`onDelete: Restrict`).
-- Horários de agendamento persistidos em **UTC**; interface exibe `America/Sao_Paulo`.
+- Horários de agendamento (`appointments`, `schedule_blocks`) em colunas `timestamptz`; a sessão do banco roda em **UTC** (fixada no adapter Prisma). O fuso de negócio (`America/Sao_Paulo`) é aplicado apenas na aplicação (Intl) e na interface.
 - Nada é excluído fisicamente: desativação via `status` preserva histórico.
 
 ## Diagrama

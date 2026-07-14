@@ -200,8 +200,8 @@ model ScheduleBlock {
   tenantId              String   @map("tenant_id")
   operationalScheduleId String   @map("operational_schedule_id")
   reason                String?
-  startAt               DateTime @map("start_at")
-  endAt                 DateTime @map("end_at")
+  startAt               DateTime @db.Timestamptz(3) @map("start_at")
+  endAt                 DateTime @db.Timestamptz(3) @map("end_at")
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
@@ -312,8 +312,8 @@ model Appointment {
   professionalId        String?           @map("professional_id")
   customerId            String            @map("customer_id")
   serviceId             String            @map("service_id")
-  startAt               DateTime          @map("start_at")
-  endAt                 DateTime          @map("end_at")
+  startAt               DateTime          @map("start_at") @db.Timestamptz(3)
+  endAt                 DateTime          @map("end_at") @db.Timestamptz(3)
   status                AppointmentStatus @default(SCHEDULED)
   notes                 String?
   createdAt             DateTime          @default(now()) @map("created_at")
