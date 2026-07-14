@@ -6,11 +6,34 @@
     <p>
       Autenticado como <strong>{{ auth.user()?.name ?? auth.user()?.email }}</strong>
     </p>
-    <button type="button" (click)="loadProfile()">Carregar perfil da API</button>
     <button type="button" (click)="logout()">Sair</button>
 
     @if (me(); as profile) {
-      <pre>{{ profile | json }}</pre>
+      @if (profile.profile) {
+        <section class="dashboard">
+          <h2>Dashboard</h2>
+          <p>Barbearia ativa — papel: {{ profile.profile.role }}</p>
+          <pre>{{ profile | json }}</pre>
+        </section>
+      } @else {
+        <section class="onboarding">
+          <h2>Crie sua barbearia</h2>
+          <form (ngSubmit)="createTenant()">
+            <label>
+              Nome da barbearia
+              <input name="tenantName" [(ngModel)]="tenantName" required minlength="2" />
+            </label>
+            <label>
+              Nome da primeira unidade
+              <input name="unitName" [(ngModel)]="unitName" required minlength="2" />
+            </label>
+            <button type="submit">Criar barbearia</button>
+          </form>
+          @if (onboardingError(); as error) {
+            <p class="error">{{ error }}</p>
+          }
+        </section>
+      }
     }
   } @else {
     <button type="button" (click)="login()">Entrar</button>

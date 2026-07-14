@@ -5,6 +5,7 @@ import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-
 import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { HealthModule } from './modules/health/health.module';
     PrismaModule,
     AuthModule,
     HealthModule,
+    OnboardingModule,
   ],
 })
 export class AppModule implements NestModule {
