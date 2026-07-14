@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { HealthHttpService } from './health/health-http.service';
 
 @Module({
   imports: [
@@ -8,5 +9,6 @@ import { ConfigModule } from '@nestjs/config';
       envFilePath: ['.env'],
     }),
   ],
+  providers: [HealthHttpService],
 })
 export class WorkerModule {}

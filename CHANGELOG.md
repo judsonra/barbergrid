@@ -14,3 +14,4 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - MVP-0004: `compose.yaml` (definições comuns), `compose.dev.yaml` (bind mounts, hot reload, portas de apoio) e `compose.prod.yaml` (imagens imutáveis, limites de recursos, Traefik como único ponto exposto, TLS via Let's Encrypt).
 - MVP-0005: serviços PostgreSQL 17, Redis 7, Keycloak 26 (realm `barbershop` importado), MinIO, Mailpit (dev) e Traefik v3 com volumes nomeados, healthchecks, redes `public`/`internal` e rotação de logs.
 - MVP-0006: `.env.example`, `.env.dev.example`, `.env.prod.example`, `Makefile` com comandos padronizados (`setup`, `dev`, `build`, `test`, `lint`, `logs`, `ps`, `down`, `clean`, `prod-config`, `prod-up`) e seção "Como executar" no README.
+- MVP-0007: endpoints `/health/live` e `/health/ready` com versão da aplicação na API (módulo `health`) e no worker (servidor HTTP mínimo na porta 3001); healthchecks do Compose passam a detectar disponibilidade real.
