@@ -48,6 +48,7 @@ erDiagram
 | `services`                           | Catálogo com duração (minutos) e preço (`decimal(10,2)`).                                                    |
 | `customers`                          | Clientes; busca indexada por nome, telefone e e-mail dentro do tenant.                                       |
 | `appointments`                       | Compromissos; **sempre associados a uma Agenda Operacional**; profissional opcional (definível pela escala). |
+| `schedule_blocks`                    | Bloqueios da Agenda Operacional (intervalo indisponível: manutenção, folga); instantes em UTC.               |
 | `audit_logs`                         | Trilha de auditoria (tenant, usuário, ação, entidade, alterações, data); escrita automática nas mutações.    |
 
 ## Regras críticas refletidas no modelo

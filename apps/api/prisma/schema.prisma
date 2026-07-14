@@ -77,6 +77,7 @@ model Tenant {
   professionalServices  ProfessionalService[]
   operationalSchedules  OperationalSchedule[]
   scheduleAssignments   OperationalScheduleProfessional[]
+  scheduleBlocks        ScheduleBlock[]
   services              Service[]
   customers             Customer[]
   appointments          Appointment[]
@@ -184,11 +185,31 @@ model OperationalSchedule {
   tenant              Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   unit                Unit                              @relation(fields: [unitId], references: [id], onDelete: Restrict)
   scheduleAssignments OperationalScheduleProfessional[]
+  blocks              ScheduleBlock[]
   appointments        Appointment[]
 
   @@index([tenantId, unitId])
   @@index([tenantId, status])
   @@map("operational_schedules")
+}
+
+/// Bloqueio da Agenda Operacional: intervalo em que a agenda fica indisponível
+/// (manutenção, folga, evento). Instantes persistidos em UTC.
+model ScheduleBlock {
+  id                    String   @id @default(uuid(7))
+  tenantId              String   @map("tenant_id")
+  operationalScheduleId String   @map("operational_schedule_id")
+  reason                String?
+  startAt               DateTime @map("start_at")
+  endAt                 DateTime @map("end_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  operationalSchedule OperationalSchedule @relation(fields: [operationalScheduleId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, operationalScheduleId, startAt])
+  @@map("schedule_blocks")
 }
 
 /// Escala: vínculo de profissional com Agenda Operacional por dia/horário.

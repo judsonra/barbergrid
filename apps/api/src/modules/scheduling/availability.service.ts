@@ -1,0 +1,130 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { IAvailabilityResponse, IAvailabilityWindow } from '@barbershop/contracts';
+import { AppointmentStatus, ResourceStatus } from '../../generated/prisma/enums';
+import { TENANT_PRISMA, TenantPrismaClient } from '../../infrastructure/prisma/tenant-prisma';
+import { IInterval, subtractBusy } from '../../shared/time/interval.util';
+import {
+  minutesFromDbTime,
+  weekdayInZone,
+  zonedWallTimeToUtc,
+} from '../../shared/time/timezone.util';
+
+/** Estados de agendamento que ocupam o horário da agenda. */
+const BUSY_STATUSES = [
+  AppointmentStatus.SCHEDULED,
+  AppointmentStatus.CONFIRMED,
+  AppointmentStatus.IN_PROGRESS,
+];
+
+@Injectable()
+export class AvailabilityService {
+  constructor(
+    @Inject(TENANT_PRISMA) private readonly prisma: TenantPrismaClient,
+    private readonly configService: ConfigService,
+  ) {}
+
+  get timeZone(): string {
+    return this.configService.get<string>('TZ', 'America/Sao_Paulo');
+  }
+
+  /**
+   * Janelas livres de uma agenda numa data: escala do dia (por profissional)
+   * menos bloqueios e agendamentos ativos. Instantes retornados em UTC.
+   */
+  async forDate(operationalScheduleId: string, dateISO: string): Promise<IAvailabilityResponse> {
+    const schedule = await this.prisma.operationalSchedule.findUnique({
+      where: { id: operationalScheduleId },
+    });
+    if (!schedule) {
+      throw new NotFoundException('Operational schedule not found');
+    }
+
+    const timeZone = this.timeZone;
+    const weekday = weekdayInZone(dateISO, timeZone);
+    const dayStart = zonedWallTimeToUtc(dateISO, 0, timeZone);
+    const dayEnd = zonedWallTimeToUtc(dateISO, 24 * 60, timeZone);
+
+    const assignments = await this.prisma.operationalScheduleProfessional.findMany({
+      where: {
+        operationalScheduleId,
+        status: ResourceStatus.ACTIVE,
+        weekday,
+      },
+      include: { professional: { select: { name: true } } },
+    });
+
+    const [blocks, appointments] = await Promise.all([
+      this.prisma.scheduleBlock.findMany({
+        where: { operationalScheduleId, startAt: { lt: dayEnd }, endAt: { gt: dayStart } },
+      }),
+      this.prisma.appointment.findMany({
+        where: {
+          operationalScheduleId,
+          status: { in: BUSY_STATUSES },
+          startAt: { lt: dayEnd },
+          endAt: { gt: dayStart },
+        },
+      }),
+    ]);
+
+    const busy: IInterval[] = [
+      ...blocks.map((b) => ({ start: b.startAt, end: b.endAt })),
+      ...appointments.map((a) => ({ start: a.startAt, end: a.endAt })),
+    ];
+
+    const windows: IAvailabilityWindow[] = [];
+    for (const assignment of assignments) {
+      if (!assignment.startTime || !assignment.endTime) {
+        continue;
+      }
+      if (!this.isWithinDateRange(assignment.startDate, assignment.endDate, dateISO, timeZone)) {
+        continue;
+      }
+
+      const windowStart = zonedWallTimeToUtc(
+        dateISO,
+        minutesFromDbTime(assignment.startTime),
+        timeZone,
+      );
+      const windowEnd = zonedWallTimeToUtc(
+        dateISO,
+        minutesFromDbTime(assignment.endTime),
+        timeZone,
+      );
+      if (windowEnd <= windowStart) {
+        continue;
+      }
+
+      const free = subtractBusy({ start: windowStart, end: windowEnd }, busy);
+      for (const interval of free) {
+        windows.push({
+          startAt: interval.start.toISOString(),
+          endAt: interval.end.toISOString(),
+          professionalId: assignment.professionalId,
+          professionalName: assignment.professional.name,
+        });
+      }
+    }
+
+    windows.sort((a, b) => a.startAt.localeCompare(b.startAt));
+
+    return { operationalScheduleId, date: dateISO, timeZone, windows };
+  }
+
+  private isWithinDateRange(
+    startDate: Date | null,
+    endDate: Date | null,
+    dateISO: string,
+    timeZone: string,
+  ): boolean {
+    const dayMidday = zonedWallTimeToUtc(dateISO, 12 * 60, timeZone);
+    if (startDate && dayMidday < startDate) {
+      return false;
+    }
+    if (endDate && dayMidday > endDate) {
+      return false;
+    }
+    return true;
+  }
+}

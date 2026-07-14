@@ -12,6 +12,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'ProfessionalService',
   'OperationalSchedule',
   'OperationalScheduleProfessional',
+  'ScheduleBlock',
   'Service',
   'Customer',
   'Appointment',

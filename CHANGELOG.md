@@ -8,6 +8,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ### Added
 
+- MVP-0301: disponibilidade da Agenda Operacional — modelo de escala (profissional × dia da semana × faixa horária, com vigência opcional) e bloqueios (`schedule_blocks`); endpoints de escala e bloqueios; cálculo de janelas livres por data (`GET /operational-schedules/:id/availability?date=`) combinando escala − bloqueios − agendamentos ativos; utilitários de fuso (horário local do tenant ↔ UTC via Intl, sem assumir UTC-3 fixo) e de subtração de intervalos; testes de timezone (America/Sao_Paulo) e e2e de disponibilidade.
 - MVP-0001: estrutura inicial do monorepositório, convenções de branches e commits, registro de conflitos de documentação em `TODO.md`.
 - MVP-0002: apps `api` (NestJS), `worker` (NestJS standalone) e `web` (Angular 20) com TypeScript estrito, ESLint 9, Prettier e testes; pacotes compartilhados `@barbershop/contracts`, `@barbershop/tsconfig` e `@barbershop/eslint-config`.
 - MVP-0003: Dockerfiles multi-stage (`infra/docker/`) para API, worker e web; imagens finais sem dependências de desenvolvimento, executadas com usuário não root; web servida por Nginx unprivileged com fallback SPA.
