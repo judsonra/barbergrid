@@ -8,6 +8,10 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
 enum TenantStatus {
   ACTIVE
   SUSPENDED
@@ -15,6 +19,38 @@ enum TenantStatus {
 
   @@map("tenant_status")
 }
+
+enum UserRole {
+  OWNER
+  ADMIN
+  RECEPTIONIST
+  PROFESSIONAL
+
+  @@map("user_role")
+}
+
+/// Status genérico de recursos operacionais (unidade, profissional, agenda, serviço).
+enum ResourceStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("resource_status")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+  NO_SHOW
+
+  @@map("appointment_status")
+}
+
+// ---------------------------------------------------------------------------
+// Tenant e identidade
+// ---------------------------------------------------------------------------
 
 model Tenant {
   id        String       @id @default(uuid(7))
@@ -24,5 +60,221 @@ model Tenant {
   createdAt DateTime     @default(now()) @map("created_at")
   updatedAt DateTime     @updatedAt @map("updated_at")
 
+  userProfiles          UserProfile[]
+  units                 Unit[]
+  professionals         Professional[]
+  professionalUnits     ProfessionalUnit[]
+  operationalSchedules  OperationalSchedule[]
+  scheduleAssignments   OperationalScheduleProfessional[]
+  services              Service[]
+  customers             Customer[]
+  appointments          Appointment[]
+
   @@map("tenants")
+}
+
+/// Perfil local do usuário autenticado no Keycloak (sub = keycloak_sub).
+model UserProfile {
+  id          String         @id @default(uuid(7))
+  tenantId    String         @map("tenant_id")
+  keycloakSub String         @unique @map("keycloak_sub")
+  name        String
+  email       String
+  role        UserRole
+  status      ResourceStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("user_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Estrutura operacional
+// ---------------------------------------------------------------------------
+
+model Unit {
+  id        String         @id @default(uuid(7))
+  tenantId  String         @map("tenant_id")
+  name      String
+  address   String?
+  phone     String?
+  status    ResourceStatus @default(ACTIVE)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professionalUnits    ProfessionalUnit[]
+  operationalSchedules OperationalSchedule[]
+  appointments         Appointment[]
+
+  @@index([tenantId])
+  @@map("units")
+}
+
+model Professional {
+  id        String         @id @default(uuid(7))
+  tenantId  String         @map("tenant_id")
+  name      String
+  email     String?
+  phone     String?
+  status    ResourceStatus @default(ACTIVE)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  tenant              Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professionalUnits   ProfessionalUnit[]
+  scheduleAssignments OperationalScheduleProfessional[]
+  appointments        Appointment[]
+
+  @@index([tenantId])
+  @@map("professionals")
+}
+
+/// Vínculo do profissional com unidades (um profissional atua em várias unidades).
+model ProfessionalUnit {
+  id             String         @id @default(uuid(7))
+  tenantId       String         @map("tenant_id")
+  professionalId String         @map("professional_id")
+  unitId         String         @map("unit_id")
+  status         ResourceStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@unique([professionalId, unitId])
+  @@index([tenantId])
+  @@index([tenantId, unitId])
+  @@map("professional_units")
+}
+
+/// Agenda Operacional: recurso de atendimento que recebe agendamentos.
+/// Base do modelo de cobrança (somente agendas ATIVAS consomem o limite contratado).
+model OperationalSchedule {
+  id            String         @id @default(uuid(7))
+  tenantId      String         @map("tenant_id")
+  unitId        String         @map("unit_id")
+  displayName   String         @map("display_name")
+  description   String?
+  status        ResourceStatus @default(INACTIVE)
+  activatedAt   DateTime?      @map("activated_at")
+  deactivatedAt DateTime?      @map("deactivated_at")
+  settings      Json?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  tenant              Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  unit                Unit                              @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  scheduleAssignments OperationalScheduleProfessional[]
+  appointments        Appointment[]
+
+  @@index([tenantId, unitId])
+  @@index([tenantId, status])
+  @@map("operational_schedules")
+}
+
+/// Escala: vínculo de profissional com Agenda Operacional por dia/horário.
+model OperationalScheduleProfessional {
+  id                    String         @id @default(uuid(7))
+  tenantId              String         @map("tenant_id")
+  operationalScheduleId String         @map("operational_schedule_id")
+  professionalId        String         @map("professional_id")
+  startDate             DateTime?      @map("start_date") @db.Date
+  endDate               DateTime?      @map("end_date") @db.Date
+  weekday               Int?
+  startTime             DateTime?      @map("start_time") @db.Time()
+  endTime               DateTime?      @map("end_time") @db.Time()
+  status                ResourceStatus @default(ACTIVE)
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  operationalSchedule OperationalSchedule @relation(fields: [operationalScheduleId], references: [id], onDelete: Restrict)
+  professional        Professional        @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, operationalScheduleId])
+  @@index([tenantId, professionalId])
+  @@map("operational_schedule_professionals")
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo e clientes
+// ---------------------------------------------------------------------------
+
+model Service {
+  id              String         @id @default(uuid(7))
+  tenantId        String         @map("tenant_id")
+  name            String
+  description     String?
+  durationMinutes Int            @map("duration_minutes")
+  price           Decimal        @db.Decimal(10, 2)
+  status          ResourceStatus @default(ACTIVE)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([tenantId, status])
+  @@map("services")
+}
+
+model Customer {
+  id        String   @id @default(uuid(7))
+  tenantId  String   @map("tenant_id")
+  name      String
+  email     String?
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([tenantId, name])
+  @@index([tenantId, phone])
+  @@index([tenantId, email])
+  @@map("customers")
+}
+
+// ---------------------------------------------------------------------------
+// Agendamentos
+// ---------------------------------------------------------------------------
+
+/// Compromisso: sempre associado a uma Agenda Operacional; profissional é opcional
+/// (pode ser definido pela escala ou posteriormente). Horários persistidos em UTC.
+model Appointment {
+  id                    String            @id @default(uuid(7))
+  tenantId              String            @map("tenant_id")
+  unitId                String            @map("unit_id")
+  operationalScheduleId String            @map("operational_schedule_id")
+  professionalId        String?           @map("professional_id")
+  customerId            String            @map("customer_id")
+  serviceId             String            @map("service_id")
+  startAt               DateTime          @map("start_at")
+  endAt                 DateTime          @map("end_at")
+  status                AppointmentStatus @default(SCHEDULED)
+  notes                 String?
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+
+  tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  unit                Unit                @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  operationalSchedule OperationalSchedule @relation(fields: [operationalScheduleId], references: [id], onDelete: Restrict)
+  professional        Professional?       @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  customer            Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  service             Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, operationalScheduleId, startAt])
+  @@index([tenantId, professionalId, startAt])
+  @@index([tenantId, customerId])
+  @@index([tenantId, startAt])
+  @@map("appointments")
 }
