@@ -1,0 +1,110 @@
+# Override de desenvolvimento: bind mounts, hot reload e portas de apoio.
+# Uso: docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.dev up -d --build
+services:
+  api:
+    build:
+      target: deps
+    command: ['npm', 'run', 'start:dev', '--workspace', '@barbershop/api']
+    working_dir: /repo
+    environment:
+      NODE_ENV: development
+    volumes:
+      - .:/repo
+    ports:
+      - '${API_PORT:-3000}:3000'
+
+  worker:
+    build:
+      target: deps
+    command: ['npm', 'run', 'start:dev', '--workspace', '@barbershop/worker']
+    working_dir: /repo
+    environment:
+      NODE_ENV: development
+    volumes:
+      - .:/repo
+    ports:
+      - '${WORKER_PORT:-3001}:3001'
+
+  web:
+    build:
+      target: deps
+    command:
+      [
+        'npm',
+        'run',
+        'start',
+        '--workspace',
+        '@barbershop/web',
+        '--',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '4200',
+      ]
+    working_dir: /repo
+    volumes:
+      - .:/repo
+    ports:
+      - '${WEB_PORT:-4200}:4200'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://localhost:4200']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  postgres:
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/docker/postgres-init.sh:/docker-entrypoint-initdb.d/postgres-init.sh:ro
+
+  redis:
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+
+  keycloak:
+    command: ['start-dev', '--import-realm']
+    ports:
+      - '${KEYCLOAK_PORT:-8081}:8080'
+
+  minio:
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      - '${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '${MAILPIT_UI_PORT:-8025}:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  traefik:
+    image: traefik:v3.3
+    profiles:
+      - proxy
+    command:
+      - '--providers.docker=true'
+      - '--providers.docker.exposedbydefault=false'
+      - '--providers.file.filename=/etc/traefik/dynamic.yml'
+      - '--entrypoints.web.address=:80'
+      - '--api.dashboard=true'
+      - '--api.insecure=true'
+    ports:
+      - '${TRAEFIK_HTTP_PORT:-80}:80'
+      - '${TRAEFIK_DASHBOARD_PORT:-8080}:8080'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    networks:
+      - public

@@ -1,0 +1,34 @@
+{
+  "realm": "barbershop",
+  "enabled": true,
+  "displayName": "BarberHub",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "barbershop-web",
+      "name": "BarberHub Web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*", "https://*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "OWNER", "description": "Proprietário da barbearia" },
+      { "name": "ADMIN", "description": "Administrador do tenant" },
+      { "name": "RECEPTIONIST", "description": "Recepção" },
+      { "name": "PROFESSIONAL", "description": "Profissional" }
+    ]
+  }
+}

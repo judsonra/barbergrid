@@ -11,3 +11,5 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - MVP-0001: estrutura inicial do monorepositório, convenções de branches e commits, registro de conflitos de documentação em `TODO.md`.
 - MVP-0002: apps `api` (NestJS), `worker` (NestJS standalone) e `web` (Angular 20) com TypeScript estrito, ESLint 9, Prettier e testes; pacotes compartilhados `@barbershop/contracts`, `@barbershop/tsconfig` e `@barbershop/eslint-config`.
 - MVP-0003: Dockerfiles multi-stage (`infra/docker/`) para API, worker e web; imagens finais sem dependências de desenvolvimento, executadas com usuário não root; web servida por Nginx unprivileged com fallback SPA.
+- MVP-0004: `compose.yaml` (definições comuns), `compose.dev.yaml` (bind mounts, hot reload, portas de apoio) e `compose.prod.yaml` (imagens imutáveis, limites de recursos, Traefik como único ponto exposto, TLS via Let's Encrypt).
+- MVP-0005: serviços PostgreSQL 17, Redis 7, Keycloak 26 (realm `barbershop` importado), MinIO, Mailpit (dev) e Traefik v3 com volumes nomeados, healthchecks, redes `public`/`internal` e rotação de logs.
