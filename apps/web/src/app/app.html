@@ -1,43 +1,42 @@
-<main class="app-shell">
-  <h1>{{ title() }}</h1>
-  <p>Plataforma SaaS para gestão de barbearias.</p>
+<p-toast />
 
-  @if (auth.authenticated()) {
-    <p>
-      Autenticado como <strong>{{ auth.user()?.name ?? auth.user()?.email }}</strong>
-    </p>
-    <button type="button" (click)="logout()">Sair</button>
-
-    @if (me(); as profile) {
-      @if (profile.profile) {
-        <section class="dashboard">
-          <h2>Dashboard</h2>
-          <p>Barbearia ativa — papel: {{ profile.profile.role }}</p>
-          <pre>{{ profile | json }}</pre>
-        </section>
-      } @else {
-        <section class="onboarding">
-          <h2>Crie sua barbearia</h2>
-          <form (ngSubmit)="createTenant()">
-            <label>
-              Nome da barbearia
-              <input name="tenantName" [(ngModel)]="tenantName" required minlength="2" />
-            </label>
-            <label>
-              Nome da primeira unidade
-              <input name="unitName" [(ngModel)]="unitName" required minlength="2" />
-            </label>
-            <button type="submit">Criar barbearia</button>
-          </form>
-          @if (onboardingError(); as error) {
-            <p class="error">{{ error }}</p>
-          }
-        </section>
-      }
-    }
-  } @else {
-    <button type="button" (click)="login()">Entrar</button>
+@switch (view()) {
+  @case ('loading') {
+    <div class="center-screen">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+    </div>
   }
-</main>
-
-<router-outlet />
+  @case ('login') {
+    <div class="center-screen">
+      <div class="auth-card">
+        <h1>BarberHub</h1>
+        <p>Plataforma de gestão para barbearias.</p>
+        <p-button label="Entrar" icon="pi pi-sign-in" (onClick)="login()" />
+      </div>
+    </div>
+  }
+  @case ('onboarding') {
+    <div class="center-screen">
+      <div class="auth-card">
+        <h1>Crie sua barbearia</h1>
+        <div class="field">
+          <label for="tenantName">Nome da barbearia</label>
+          <input pInputText id="tenantName" [(ngModel)]="tenantName" />
+        </div>
+        <div class="field">
+          <label for="unitName">Nome da primeira unidade</label>
+          <input pInputText id="unitName" [(ngModel)]="unitName" />
+        </div>
+        <p-button
+          label="Criar barbearia"
+          icon="pi pi-check"
+          (onClick)="createTenant()"
+          [disabled]="!tenantName || !unitName"
+        />
+      </div>
+    </div>
+  }
+  @case ('app') {
+    <router-outlet />
+  }
+}

@@ -1,0 +1,92 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Clientes</h1>
+    <p-button label="Novo cliente" icon="pi pi-plus" (onClick)="openCreate()" />
+  </div>
+
+  <div class="toolbar-filters">
+    <input
+      pInputText
+      type="text"
+      placeholder="Buscar por nome, telefone ou e-mail"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+      style="min-width: 20rem"
+    />
+    <p-button label="Buscar" icon="pi pi-search" severity="secondary" (onClick)="applyFilters()" />
+  </div>
+
+  <p-table
+    [value]="items()"
+    [lazy]="true"
+    (onLazyLoad)="loadLazy($event)"
+    [paginator]="true"
+    [rows]="pageSize"
+    [totalRecords]="total()"
+    [loading]="loading()"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    dataKey="id"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Nome</th>
+        <th>Telefone</th>
+        <th>E-mail</th>
+        <th style="width: 5rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-customer>
+      <tr>
+        <td>{{ customer.name }}</td>
+        <td>{{ customer.phone ?? '—' }}</td>
+        <td>{{ customer.email ?? '—' }}</td>
+        <td>
+          <p-button
+            icon="pi pi-pencil"
+            severity="secondary"
+            text="true"
+            (onClick)="openEdit(customer)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4">Nenhum cliente encontrado.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing ? 'Editar cliente' : 'Novo cliente'"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [style]="{ width: '32rem' }"
+>
+  <div class="field">
+    <label for="name">Nome</label>
+    <input pInputText id="name" [(ngModel)]="form.name" required />
+  </div>
+  <div class="field">
+    <label for="phone">Telefone</label>
+    <input pInputText id="phone" [(ngModel)]="form.phone" />
+  </div>
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input pInputText id="email" [(ngModel)]="form.email" />
+  </div>
+  <div class="field">
+    <label for="notes">Observações</label>
+    <textarea pTextarea id="notes" [(ngModel)]="form.notes" rows="3"></textarea>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      text="true"
+      (onClick)="dialogVisible.set(false)"
+    />
+    <p-button label="Salvar" icon="pi pi-check" (onClick)="save()" [disabled]="!form.name" />
+  </ng-template>
+</p-dialog>

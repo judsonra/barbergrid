@@ -1,0 +1,153 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Profissionais</h1>
+    @if (profile.canManage()) {
+      <p-button label="Novo profissional" icon="pi pi-plus" (onClick)="openCreate()" />
+    }
+  </div>
+
+  <div class="toolbar-filters">
+    <input
+      pInputText
+      type="text"
+      placeholder="Buscar por nome"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+    />
+    <p-select
+      [options]="statusOptions"
+      [(ngModel)]="statusFilter"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Status"
+      (onChange)="applyFilters()"
+    />
+    <p-button label="Filtrar" icon="pi pi-search" severity="secondary" (onClick)="applyFilters()" />
+  </div>
+
+  <p-table
+    [value]="items()"
+    [lazy]="true"
+    (onLazyLoad)="loadLazy($event)"
+    [paginator]="true"
+    [rows]="pageSize"
+    [totalRecords]="total()"
+    [loading]="loading()"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    dataKey="id"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Nome</th>
+        <th>Unidades ativas</th>
+        <th>Status</th>
+        <th style="width: 11rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-professional>
+      <tr>
+        <td>{{ professional.name }}</td>
+        <td>{{ activeUnitsLabel(professional) }}</td>
+        <td><p-tag [value]="professional.status" [severity]="severity(professional.status)" /></td>
+        <td>
+          @if (profile.canManage()) {
+            <p-button
+              icon="pi pi-pencil"
+              severity="secondary"
+              text="true"
+              (onClick)="openEdit(professional)"
+            />
+            <p-button
+              icon="pi pi-link"
+              severity="secondary"
+              text="true"
+              pTooltip="Vínculos"
+              (onClick)="openLinks(professional)"
+            />
+            <p-button
+              [icon]="professional.status === 'ACTIVE' ? 'pi pi-ban' : 'pi pi-check'"
+              severity="secondary"
+              text="true"
+              (onClick)="toggleStatus(professional)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4">Nenhum profissional encontrado.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing ? 'Editar profissional' : 'Novo profissional'"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [style]="{ width: '30rem' }"
+>
+  <div class="field">
+    <label for="name">Nome</label>
+    <input pInputText id="name" [(ngModel)]="form.name" required />
+  </div>
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input pInputText id="email" [(ngModel)]="form.email" />
+  </div>
+  <div class="field">
+    <label for="phone">Telefone</label>
+    <input pInputText id="phone" [(ngModel)]="form.phone" />
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      text="true"
+      (onClick)="dialogVisible.set(false)"
+    />
+    <p-button label="Salvar" icon="pi pi-check" (onClick)="save()" [disabled]="!form.name" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  header="Vínculos do profissional"
+  [(visible)]="linksVisible"
+  [modal]="true"
+  [style]="{ width: '32rem' }"
+>
+  <div class="field">
+    <label for="units">Unidades</label>
+    <p-multiselect
+      id="units"
+      [options]="units()"
+      [(ngModel)]="selectedUnitIds"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Selecione as unidades"
+      display="chip"
+    />
+  </div>
+  <div class="field">
+    <label for="services">Serviços</label>
+    <p-multiselect
+      id="services"
+      [options]="services()"
+      [(ngModel)]="selectedServiceIds"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="Selecione os serviços"
+      display="chip"
+    />
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      text="true"
+      (onClick)="linksVisible.set(false)"
+    />
+    <p-button label="Salvar vínculos" icon="pi pi-check" (onClick)="saveLinks()" />
+  </ng-template>
+</p-dialog>

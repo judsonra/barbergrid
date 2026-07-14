@@ -1,0 +1,118 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Serviços</h1>
+    @if (profile.canManage()) {
+      <p-button label="Novo serviço" icon="pi pi-plus" (onClick)="openCreate()" />
+    }
+  </div>
+
+  <div class="toolbar-filters">
+    <input
+      pInputText
+      type="text"
+      placeholder="Buscar por nome"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+    />
+    <p-select
+      [options]="statusOptions"
+      [(ngModel)]="statusFilter"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Status"
+      (onChange)="applyFilters()"
+    />
+    <p-button label="Filtrar" icon="pi pi-search" severity="secondary" (onClick)="applyFilters()" />
+  </div>
+
+  <p-table
+    [value]="items()"
+    [lazy]="true"
+    (onLazyLoad)="loadLazy($event)"
+    [paginator]="true"
+    [rows]="pageSize"
+    [totalRecords]="total()"
+    [loading]="loading()"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    dataKey="id"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Nome</th>
+        <th>Duração (min)</th>
+        <th>Preço (R$)</th>
+        <th>Status</th>
+        <th style="width: 8rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-item>
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.durationMinutes }}</td>
+        <td>{{ item.price }}</td>
+        <td><p-tag [value]="item.status" [severity]="severity(item.status)" /></td>
+        <td>
+          @if (profile.canManage()) {
+            <p-button
+              icon="pi pi-pencil"
+              severity="secondary"
+              text="true"
+              (onClick)="openEdit(item)"
+            />
+            <p-button
+              [icon]="item.status === 'ACTIVE' ? 'pi pi-ban' : 'pi pi-check'"
+              severity="secondary"
+              text="true"
+              (onClick)="toggleStatus(item)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5">Nenhum serviço encontrado.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing ? 'Editar serviço' : 'Novo serviço'"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [style]="{ width: '32rem' }"
+>
+  <div class="field">
+    <label for="name">Nome</label>
+    <input pInputText id="name" [(ngModel)]="form.name" required />
+  </div>
+  <div class="field">
+    <label for="description">Descrição</label>
+    <input pInputText id="description" [(ngModel)]="form.description" />
+  </div>
+  <div class="field">
+    <label for="duration">Duração (minutos)</label>
+    <p-inputnumber id="duration" [(ngModel)]="form.durationMinutes" [min]="5" [max]="480" />
+  </div>
+  <div class="field">
+    <label for="price">Preço (R$)</label>
+    <p-inputnumber
+      id="price"
+      [(ngModel)]="form.price"
+      mode="currency"
+      currency="BRL"
+      locale="pt-BR"
+      [min]="0"
+    />
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      text="true"
+      (onClick)="dialogVisible.set(false)"
+    />
+    <p-button label="Salvar" icon="pi pi-check" (onClick)="save()" [disabled]="!form.name" />
+  </ng-template>
+</p-dialog>
