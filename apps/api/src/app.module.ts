@@ -4,6 +4,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-context.middleware';
 import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { OperationalSchedulesModule } from './modules/operational-schedules/operational-schedules.module';
@@ -26,6 +27,7 @@ import { UnitsModule } from './modules/units/units.module';
     ProfessionalsModule,
     OperationalSchedulesModule,
     ServicesModule,
+    CustomersModule,
   ],
 })
 export class AppModule implements NestModule {
