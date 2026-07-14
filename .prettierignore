@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/
+coverage/
+.angular/
+CHANGELOG.md
+package-lock.json

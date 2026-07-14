@@ -1,0 +1,10 @@
+{
+  "name": "@barbershop/tsconfig",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Configurações TypeScript compartilhadas do monorepositório",
+  "files": [
+    "base.json",
+    "nest.json"
+  ]
+}

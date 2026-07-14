@@ -1,0 +1,24 @@
+{
+  "name": "barbershop-saas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma SaaS multitenant para gestão de barbearias",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,html,scss,json,md,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,html,scss,json,md,yaml,yml}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

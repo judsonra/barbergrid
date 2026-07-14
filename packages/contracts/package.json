@@ -1,0 +1,19 @@
+{
+  "name": "@barbershop/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DTOs, schemas e tipos compartilhados entre api, worker e web",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "echo \"contracts: sem testes no momento\" && exit 0"
+  },
+  "devDependencies": {
+    "@barbershop/eslint-config": "*",
+    "@barbershop/tsconfig": "*",
+    "eslint": "^9.31.0",
+    "typescript": "^5.8.3"
+  }
+}

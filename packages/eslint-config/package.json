@@ -1,0 +1,18 @@
+{
+  "name": "@barbershop/eslint-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Configuração ESLint compartilhada do monorepositório",
+  "main": "nest.mjs",
+  "exports": {
+    "./nest": "./nest.mjs"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.31.0",
+    "eslint-config-prettier": "^10.1.5",
+    "typescript-eslint": "^8.36.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0"
+  }
+}

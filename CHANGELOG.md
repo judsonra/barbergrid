@@ -9,3 +9,4 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ### Added
 
 - MVP-0001: estrutura inicial do monorepositório, convenções de branches e commits, registro de conflitos de documentação em `TODO.md`.
+- MVP-0002: apps `api` (NestJS), `worker` (NestJS standalone) e `web` (Angular 20) com TypeScript estrito, ESLint 9, Prettier e testes; pacotes compartilhados `@barbershop/contracts`, `@barbershop/tsconfig` e `@barbershop/eslint-config`.
