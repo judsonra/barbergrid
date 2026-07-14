@@ -12,8 +12,11 @@ import { TENANT_PRISMA, TenantPrismaClient } from '../../infrastructure/prisma/t
 import { TenantContextService } from '../../infrastructure/tenant-context/tenant-context.service';
 import { AvailabilityService } from '../scheduling/availability.service';
 import { utcToZonedDateISO } from '../../shared/time/timezone.util';
+import { canTransition, RESCHEDULABLE_STATUSES } from './appointment-status';
 import { APPOINTMENT_INCLUDE, toAppointmentResponse } from './appointment.mapper';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
+import { RescheduleAppointmentDto } from './dto/reschedule-appointment.dto';
 
 /** Estados que ocupam o horário da agenda (usados na checagem de conflito). */
 const BUSY_STATUSES = [
@@ -21,6 +24,18 @@ const BUSY_STATUSES = [
   AppointmentStatus.CONFIRMED,
   AppointmentStatus.IN_PROGRESS,
 ];
+
+interface IReservation {
+  tenantId: string;
+  scheduleId: string;
+  unitId: string;
+  startAt: Date;
+  endAt: Date;
+  professionalId: string;
+  customerId: string;
+  serviceId: string;
+  notes: string | null;
+}
 
 @Injectable()
 export class AppointmentsService {
@@ -32,19 +47,7 @@ export class AppointmentsService {
   ) {}
 
   async create(dto: CreateAppointmentDto): Promise<IAppointment> {
-    const tenantId = this.tenantContext.tenantId;
-    const startAt = new Date(dto.startAt);
-
-    const schedule = await this.prisma.operationalSchedule.findUnique({
-      where: { id: dto.operationalScheduleId },
-    });
-    if (!schedule) {
-      throw new NotFoundException('Operational schedule not found');
-    }
-    if (schedule.status !== ResourceStatus.ACTIVE) {
-      throw new ConflictException('A agenda precisa estar ativa para receber agendamentos');
-    }
-
+    const schedule = await this.loadActiveSchedule(dto.operationalScheduleId);
     const [service, customer] = await Promise.all([
       this.prisma.service.findUnique({ where: { id: dto.serviceId } }),
       this.prisma.customer.findUnique({ where: { id: dto.customerId } }),
@@ -56,61 +59,50 @@ export class AppointmentsService {
       throw new NotFoundException('Customer not found');
     }
 
+    const startAt = new Date(dto.startAt);
     const endAt = new Date(startAt.getTime() + service.durationMinutes * 60_000);
-
-    // Valida que o intervalo cabe numa janela de trabalho (escala, sem bloqueio).
-    // Conflito com agendamento existente é tratado no lock transacional (409).
-    const dateISO = utcToZonedDateISO(startAt, this.availabilityService.timeZone);
-    const windows = await this.availabilityService.workingWindows(
+    const professionalId = await this.resolveProfessionalForSlot(
       dto.operationalScheduleId,
-      dateISO,
+      startAt,
+      endAt,
+      dto.professionalId,
     );
-    const professionalId = this.resolveProfessional(windows, startAt, endAt, dto);
 
-    // Reserva sob lock do tenant+agenda: impede dupla reserva concorrente.
-    const appointmentId = await this.rawPrisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM operational_schedules WHERE id = ${dto.operationalScheduleId} AND tenant_id = ${tenantId} FOR UPDATE`;
+    const id = await this.reserve(
+      {
+        tenantId: this.tenantContext.tenantId,
+        scheduleId: dto.operationalScheduleId,
+        unitId: schedule.unitId,
+        startAt,
+        endAt,
+        professionalId,
+        customerId: dto.customerId,
+        serviceId: dto.serviceId,
+        notes: dto.notes ?? null,
+      },
+      AuditAction.CREATE,
+    );
+    return this.findById(id);
+  }
 
-      const conflicts = await tx.appointment.count({
-        where: {
-          tenantId,
-          operationalScheduleId: dto.operationalScheduleId,
-          status: { in: BUSY_STATUSES },
-          startAt: { lt: endAt },
-          endAt: { gt: startAt },
-        },
-      });
-      if (conflicts > 0) {
-        throw new ConflictException('Já existe um agendamento nesse horário para esta agenda');
-      }
+  async list(query: ListAppointmentsQueryDto): Promise<IAppointment[]> {
+    const from = new Date(query.from);
+    const to = new Date(query.to);
 
-      const created = await tx.appointment.create({
-        data: {
-          tenantId,
-          unitId: schedule.unitId,
-          operationalScheduleId: dto.operationalScheduleId,
-          professionalId,
-          customerId: dto.customerId,
-          serviceId: dto.serviceId,
-          startAt,
-          endAt,
-          notes: dto.notes ?? null,
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          tenantId,
-          userId: this.tenantContext.current()?.userId ?? null,
-          action: AuditAction.CREATE,
-          entity: 'Appointment',
-          entityId: created.id,
-          changes: { data: { startAt: startAt.toISOString(), endAt: endAt.toISOString() } },
-        },
-      });
-      return created.id;
+    const items = await this.prisma.appointment.findMany({
+      where: {
+        startAt: { lt: to },
+        endAt: { gt: from },
+        ...(query.operationalScheduleId
+          ? { operationalScheduleId: query.operationalScheduleId }
+          : {}),
+        ...(query.professionalId ? { professionalId: query.professionalId } : {}),
+        ...(query.unitId ? { unitId: query.unitId } : {}),
+      },
+      include: APPOINTMENT_INCLUDE,
+      orderBy: { startAt: 'asc' },
     });
-
-    return this.findById(appointmentId);
+    return items.map((item) => toAppointmentResponse(item));
   }
 
   async findById(id: string): Promise<IAppointment> {
@@ -124,37 +116,218 @@ export class AppointmentsService {
     return toAppointmentResponse(appointment);
   }
 
+  async reschedule(id: string, dto: RescheduleAppointmentDto): Promise<IAppointment> {
+    const appointment = await this.getEntity(id);
+    if (!RESCHEDULABLE_STATUSES.includes(appointment.status)) {
+      throw new ConflictException(
+        `Não é possível reagendar um agendamento no estado ${appointment.status}`,
+      );
+    }
+
+    const scheduleId = dto.operationalScheduleId ?? appointment.operationalScheduleId;
+    const schedule = await this.loadActiveSchedule(scheduleId);
+    const service = await this.prisma.service.findUniqueOrThrow({
+      where: { id: appointment.serviceId },
+    });
+
+    const startAt = new Date(dto.startAt);
+    const endAt = new Date(startAt.getTime() + service.durationMinutes * 60_000);
+    const professionalId = await this.resolveProfessionalForSlot(
+      scheduleId,
+      startAt,
+      endAt,
+      dto.professionalId ?? appointment.professionalId ?? undefined,
+    );
+
+    await this.reserve(
+      {
+        tenantId: this.tenantContext.tenantId,
+        scheduleId,
+        unitId: schedule.unitId,
+        startAt,
+        endAt,
+        professionalId,
+        customerId: appointment.customerId,
+        serviceId: appointment.serviceId,
+        notes: appointment.notes,
+      },
+      AuditAction.UPDATE,
+      id,
+    );
+    return this.findById(id);
+  }
+
+  confirm(id: string): Promise<IAppointment> {
+    return this.transition(id, AppointmentStatus.CONFIRMED);
+  }
+
+  start(id: string): Promise<IAppointment> {
+    return this.transition(id, AppointmentStatus.IN_PROGRESS);
+  }
+
+  complete(id: string): Promise<IAppointment> {
+    return this.transition(id, AppointmentStatus.COMPLETED);
+  }
+
+  cancel(id: string): Promise<IAppointment> {
+    return this.transition(id, AppointmentStatus.CANCELED);
+  }
+
+  noShow(id: string): Promise<IAppointment> {
+    return this.transition(id, AppointmentStatus.NO_SHOW);
+  }
+
+  private async transition(id: string, to: AppointmentStatus): Promise<IAppointment> {
+    const appointment = await this.getEntity(id);
+    if (!canTransition(appointment.status, to)) {
+      throw new ConflictException(`Transição inválida: ${appointment.status} → ${to}`);
+    }
+    await this.prisma.appointment.update({ where: { id }, data: { status: to } });
+    return this.findById(id);
+  }
+
   /**
-   * Escolhe o profissional do agendamento a partir das janelas de disponibilidade
-   * que contêm o intervalo. Se o cliente informou um profissional, valida que ele
-   * cobre o horário; senão, usa o profissional da janela que contém o slot.
+   * Reserva o horário sob lock do tenant+agenda, impedindo dupla reserva concorrente.
+   * Em reagendamento, `excludeId` exclui o próprio agendamento da checagem de conflito.
    */
-  private resolveProfessional(
+  private async reserve(
+    reservation: IReservation,
+    action: AuditAction,
+    excludeId?: string,
+  ): Promise<string> {
+    const { tenantId, scheduleId } = reservation;
+
+    return this.rawPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM operational_schedules WHERE id = ${scheduleId} AND tenant_id = ${tenantId} FOR UPDATE`;
+
+      const conflicts = await tx.appointment.count({
+        where: {
+          tenantId,
+          operationalScheduleId: scheduleId,
+          status: { in: BUSY_STATUSES },
+          startAt: { lt: reservation.endAt },
+          endAt: { gt: reservation.startAt },
+          ...(excludeId ? { id: { not: excludeId } } : {}),
+        },
+      });
+      if (conflicts > 0) {
+        throw new ConflictException('Já existe um agendamento nesse horário para esta agenda');
+      }
+
+      const appointmentId =
+        excludeId ??
+        (
+          await tx.appointment.create({
+            data: {
+              tenantId,
+              unitId: reservation.unitId,
+              operationalScheduleId: scheduleId,
+              professionalId: reservation.professionalId,
+              customerId: reservation.customerId,
+              serviceId: reservation.serviceId,
+              startAt: reservation.startAt,
+              endAt: reservation.endAt,
+              notes: reservation.notes,
+            },
+          })
+        ).id;
+
+      if (excludeId) {
+        await tx.appointment.update({
+          where: { id: excludeId, tenantId },
+          data: {
+            operationalScheduleId: scheduleId,
+            unitId: reservation.unitId,
+            professionalId: reservation.professionalId,
+            startAt: reservation.startAt,
+            endAt: reservation.endAt,
+          },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          tenantId,
+          userId: this.tenantContext.current()?.userId ?? null,
+          action,
+          entity: 'Appointment',
+          entityId: appointmentId,
+          changes: {
+            data: {
+              startAt: reservation.startAt.toISOString(),
+              endAt: reservation.endAt.toISOString(),
+            },
+          },
+        },
+      });
+      return appointmentId;
+    });
+  }
+
+  private async loadActiveSchedule(scheduleId: string): Promise<{ unitId: string }> {
+    const schedule = await this.prisma.operationalSchedule.findUnique({
+      where: { id: scheduleId },
+    });
+    if (!schedule) {
+      throw new NotFoundException('Operational schedule not found');
+    }
+    if (schedule.status !== ResourceStatus.ACTIVE) {
+      throw new ConflictException('A agenda precisa estar ativa para receber agendamentos');
+    }
+    return { unitId: schedule.unitId };
+  }
+
+  private async getEntity(id: string): Promise<{
+    status: AppointmentStatus;
+    operationalScheduleId: string;
+    professionalId: string | null;
+    customerId: string;
+    serviceId: string;
+    notes: string | null;
+  }> {
+    const appointment = await this.prisma.appointment.findUnique({ where: { id } });
+    if (!appointment) {
+      throw new NotFoundException('Appointment not found');
+    }
+    return appointment;
+  }
+
+  private async resolveProfessionalForSlot(
+    scheduleId: string,
+    startAt: Date,
+    endAt: Date,
+    professionalIdInput: string | undefined,
+  ): Promise<string> {
+    const dateISO = utcToZonedDateISO(startAt, this.availabilityService.timeZone);
+    const windows = await this.availabilityService.workingWindows(scheduleId, dateISO);
+    return this.pickProfessional(windows, startAt, endAt, professionalIdInput);
+  }
+
+  private pickProfessional(
     windows: IAvailabilityWindow[],
     startAt: Date,
     endAt: Date,
-    dto: CreateAppointmentDto,
+    professionalIdInput: string | undefined,
   ): string {
     const containing = windows.filter(
       (w) => new Date(w.startAt) <= startAt && new Date(w.endAt) >= endAt,
     );
     if (containing.length === 0) {
       throw new BadRequestException(
-        'O horário solicitado está fora da disponibilidade da agenda (escala, bloqueio ou conflito).',
+        'O horário solicitado está fora da disponibilidade da agenda (escala ou bloqueio).',
       );
     }
 
-    if (dto.professionalId) {
-      const match = containing.find((w) => w.professionalId === dto.professionalId);
+    if (professionalIdInput) {
+      const match = containing.find((w) => w.professionalId === professionalIdInput);
       if (!match) {
         throw new BadRequestException(
           'O profissional informado não está disponível para esse horário.',
         );
       }
-      return dto.professionalId;
+      return professionalIdInput;
     }
 
-    // Sem profissional informado: usa o da primeira janela que contém o slot.
     return containing[0]!.professionalId;
   }
 }
