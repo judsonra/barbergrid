@@ -5,6 +5,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-context.middleware';
 import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
@@ -32,6 +33,7 @@ import { UnitsModule } from './modules/units/units.module';
     ServicesModule,
     CustomersModule,
     SchedulingModule,
+    AppointmentsModule,
   ],
   providers: [
     {

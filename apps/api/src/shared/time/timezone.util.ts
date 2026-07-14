@@ -64,3 +64,15 @@ export function weekdayInZone(dateISO: string, timeZone: string): number {
 export function minutesFromDbTime(time: Date): number {
   return time.getUTCHours() * 60 + time.getUTCMinutes();
 }
+
+/** Data local (YYYY-MM-DD) de um instante UTC no fuso. */
+export function utcToZonedDateISO(instant: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+  // en-CA formata como 'YYYY-MM-DD'.
+  return parts;
+}

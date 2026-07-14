@@ -33,6 +33,27 @@ export class AvailabilityService {
    * menos bloqueios e agendamentos ativos. Instantes retornados em UTC.
    */
   async forDate(operationalScheduleId: string, dateISO: string): Promise<IAvailabilityResponse> {
+    return this.compute(operationalScheduleId, dateISO, true);
+  }
+
+  /**
+   * Janelas de trabalho (escala menos bloqueios), sem subtrair agendamentos.
+   * Usado para validar reservas: o conflito com outro agendamento é tratado
+   * separadamente (lock transacional), retornando 409 em vez de "indisponível".
+   */
+  async workingWindows(
+    operationalScheduleId: string,
+    dateISO: string,
+  ): Promise<IAvailabilityWindow[]> {
+    const response = await this.compute(operationalScheduleId, dateISO, false);
+    return response.windows;
+  }
+
+  private async compute(
+    operationalScheduleId: string,
+    dateISO: string,
+    subtractAppointments: boolean,
+  ): Promise<IAvailabilityResponse> {
     const schedule = await this.prisma.operationalSchedule.findUnique({
       where: { id: operationalScheduleId },
     });
@@ -58,14 +79,16 @@ export class AvailabilityService {
       this.prisma.scheduleBlock.findMany({
         where: { operationalScheduleId, startAt: { lt: dayEnd }, endAt: { gt: dayStart } },
       }),
-      this.prisma.appointment.findMany({
-        where: {
-          operationalScheduleId,
-          status: { in: BUSY_STATUSES },
-          startAt: { lt: dayEnd },
-          endAt: { gt: dayStart },
-        },
-      }),
+      subtractAppointments
+        ? this.prisma.appointment.findMany({
+            where: {
+              operationalScheduleId,
+              status: { in: BUSY_STATUSES },
+              startAt: { lt: dayEnd },
+              endAt: { gt: dayStart },
+            },
+          })
+        : Promise.resolve([]),
     ]);
 
     const busy: IInterval[] = [
