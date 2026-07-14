@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/coverage
+**/.angular
+.git
+docs
+*.md
+!README.md
+.env
+.env.*
+infra/traefik/certs

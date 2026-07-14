@@ -7,12 +7,17 @@
   "exports": {
     "./nest": "./nest.mjs"
   },
-  "dependencies": {
+  "devDependencies": {
     "@eslint/js": "^9.31.0",
     "eslint-config-prettier": "^10.1.5",
     "typescript-eslint": "^8.36.0"
   },
   "peerDependencies": {
     "eslint": "^9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
   }
 }
