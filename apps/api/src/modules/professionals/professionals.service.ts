@@ -94,7 +94,7 @@ export class ProfessionalsService {
       this.prisma.professional.findMany({
         where,
         include: INCLUDE_LINKS,
-        orderBy: { name: 'asc' },
+        orderBy: query.orderBy(['name', 'createdAt', 'status'], 'name'),
         skip: query.skip,
         take: query.pageSize,
       }),

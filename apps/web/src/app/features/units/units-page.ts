@@ -55,6 +55,8 @@ export class UnitsPage {
         pageSize: this.pageSize,
         search: this.search || undefined,
         status: this.statusFilter ?? undefined,
+        sortBy: (event.sortField as string) || undefined,
+        sortOrder: event.sortOrder === -1 ? 'desc' : event.sortOrder === 1 ? 'asc' : undefined,
       })
       .subscribe({
         next: (response) => {

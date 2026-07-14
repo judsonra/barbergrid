@@ -48,7 +48,7 @@ export class UnitsService {
     const [items, total] = await Promise.all([
       this.prisma.unit.findMany({
         where,
-        orderBy: { name: 'asc' },
+        orderBy: query.orderBy(['name', 'createdAt', 'status'], 'name'),
         skip: query.skip,
         take: query.pageSize,
       }),

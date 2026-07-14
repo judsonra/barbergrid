@@ -78,6 +78,34 @@ describe('Units (e2e)', () => {
     expect(body.items[0]?.name).toBe('Unidade Centro');
   });
 
+  it('sorts units by name descending', async () => {
+    const response = await authed('get', '/api/v1/units?sortBy=name&sortOrder=desc').expect(200);
+    const body = response.body as { items: { name: string }[] };
+
+    expect(body.items[0]?.name).toBe('Unidade Centro');
+    expect(body.items[1]?.name).toBe('Unidade Bairro');
+  });
+
+  it('ignores an invalid sort field falling back to default', async () => {
+    await authed('get', '/api/v1/units?sortBy=address').expect(200);
+  });
+
+  it('rejects an invalid sort order with standardized error body', async () => {
+    const response = await authed('get', '/api/v1/units?sortOrder=sideways').expect(400);
+    const body = response.body as {
+      statusCode: number;
+      message: string[];
+      error: string;
+      requestId?: string;
+      path: string;
+    };
+
+    expect(body.statusCode).toBe(400);
+    expect(body.path).toContain('/api/v1/units');
+    expect(typeof body.requestId).toBe('string');
+    expect(JSON.stringify(body)).not.toContain('stack');
+  });
+
   it('gets a unit by id and updates it', async () => {
     await authed('get', `/api/v1/units/${unitId}`).expect(200);
 

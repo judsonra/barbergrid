@@ -73,7 +73,7 @@ export class OperationalSchedulesService {
       this.prisma.operationalSchedule.findMany({
         where,
         include: INCLUDE_UNIT,
-        orderBy: { displayName: 'asc' },
+        orderBy: query.orderBy(['displayName', 'createdAt', 'status'], 'displayName'),
         skip: query.skip,
         take: query.pageSize,
       }),

@@ -1,8 +1,10 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER } from '@nestjs/core';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-context.middleware';
 import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
+import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
@@ -28,6 +30,12 @@ import { UnitsModule } from './modules/units/units.module';
     OperationalSchedulesModule,
     ServicesModule,
     CustomersModule,
+  ],
+  providers: [
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
   ],
 })
 export class AppModule implements NestModule {

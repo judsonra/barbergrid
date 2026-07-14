@@ -50,7 +50,7 @@ export class ServicesService {
     const [items, total] = await Promise.all([
       this.prisma.service.findMany({
         where,
-        orderBy: { name: 'asc' },
+        orderBy: query.orderBy(['name', 'createdAt', 'status'], 'name'),
         skip: query.skip,
         take: query.pageSize,
       }),
