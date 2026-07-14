@@ -42,9 +42,7 @@ export class UnitsService {
   async list(query: ListUnitsQueryDto): Promise<IPaginatedResponse<IUnit>> {
     const where = {
       ...(query.status ? { status: query.status } : {}),
-      ...(query.search
-        ? { name: { contains: query.search, mode: 'insensitive' as const } }
-        : {}),
+      ...(query.search ? { name: { contains: query.search, mode: 'insensitive' as const } } : {}),
     };
 
     const [items, total] = await Promise.all([

@@ -87,9 +87,7 @@ async function recordAudit(
   }
 
   const entityId =
-    result && typeof result === 'object' && 'id' in result
-      ? String((result).id)
-      : undefined;
+    result && typeof result === 'object' && 'id' in result ? String(result.id) : undefined;
 
   const changes = toJsonSnapshot({
     data: args.data,

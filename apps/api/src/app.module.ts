@@ -6,6 +6,7 @@ import { TenantContextModule } from './infrastructure/tenant-context/tenant-cont
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
+import { ProfessionalsModule } from './modules/professionals/professionals.module';
 import { UnitsModule } from './modules/units/units.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { UnitsModule } from './modules/units/units.module';
     HealthModule,
     OnboardingModule,
     UnitsModule,
+    ProfessionalsModule,
   ],
 })
 export class AppModule implements NestModule {

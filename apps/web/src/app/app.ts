@@ -3,7 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterOutlet } from '@angular/router';
-import type { IAuthMeResponse, IOnboardingRequest, IOnboardingResponse } from '@barbershop/contracts';
+import type {
+  IAuthMeResponse,
+  IOnboardingRequest,
+  IOnboardingResponse,
+} from '@barbershop/contracts';
 import { environment } from '../environments/environment';
 import { AuthService } from './core/auth/auth.service';
 
@@ -53,11 +57,10 @@ export class App {
       tenantName: this.tenantName,
       unitName: this.unitName,
     };
-    this.http
-      .post<IOnboardingResponse>(`${environment.apiBaseUrl}/onboarding`, payload)
-      .subscribe({
-        next: () => this.loadProfile(),
-        error: () => this.onboardingError.set('Não foi possível criar a barbearia. Verifique os dados.'),
-      });
+    this.http.post<IOnboardingResponse>(`${environment.apiBaseUrl}/onboarding`, payload).subscribe({
+      next: () => this.loadProfile(),
+      error: () =>
+        this.onboardingError.set('Não foi possível criar a barbearia. Verifique os dados.'),
+    });
   }
 }
