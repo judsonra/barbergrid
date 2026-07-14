@@ -1,6 +1,11 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { IAvailabilityResponse, IAvailabilityWindow } from '@barbershop/contracts';
+import type {
+  IAvailabilityResponse,
+  IAvailabilityWindow,
+  ISlot,
+  ISlotsResponse,
+} from '@barbershop/contracts';
 import { AppointmentStatus, ResourceStatus } from '../../generated/prisma/enums';
 import { TENANT_PRISMA, TenantPrismaClient } from '../../infrastructure/prisma/tenant-prisma';
 import { IInterval, subtractBusy } from '../../shared/time/interval.util';
@@ -34,6 +39,50 @@ export class AvailabilityService {
    */
   async forDate(operationalScheduleId: string, dateISO: string): Promise<IAvailabilityResponse> {
     return this.compute(operationalScheduleId, dateISO, true);
+  }
+
+  /**
+   * Horários candidatos para agendar um serviço numa data: divide as janelas
+   * livres em slots que comportam a duração do serviço, avançando por
+   * `granularityMinutes` (padrão: a própria duração).
+   */
+  async slots(
+    operationalScheduleId: string,
+    serviceId: string,
+    dateISO: string,
+    granularityMinutes?: number,
+  ): Promise<ISlotsResponse> {
+    const service = await this.prisma.service.findUnique({ where: { id: serviceId } });
+    if (!service) {
+      throw new NotFoundException('Service not found');
+    }
+
+    const availability = await this.compute(operationalScheduleId, dateISO, true);
+    const durationMs = service.durationMinutes * 60_000;
+    const stepMs = (granularityMinutes ?? service.durationMinutes) * 60_000;
+
+    const slots: ISlot[] = [];
+    for (const window of availability.windows) {
+      const windowStart = new Date(window.startAt).getTime();
+      const windowEnd = new Date(window.endAt).getTime();
+      for (let start = windowStart; start + durationMs <= windowEnd; start += stepMs) {
+        slots.push({
+          startAt: new Date(start).toISOString(),
+          endAt: new Date(start + durationMs).toISOString(),
+          professionalId: window.professionalId,
+          professionalName: window.professionalName,
+        });
+      }
+    }
+    slots.sort((a, b) => a.startAt.localeCompare(b.startAt));
+
+    return {
+      operationalScheduleId,
+      serviceId,
+      date: dateISO,
+      timeZone: this.timeZone,
+      slots,
+    };
   }
 
   /**

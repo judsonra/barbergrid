@@ -161,4 +161,22 @@ describe('Availability (e2e)', () => {
       `/api/v1/operational-schedules/${scheduleId}/availability?date=15-07-2026`,
     ).expect(400);
   });
+
+  it('divide a janela em slots pela duração do serviço (30 min → 6 slots em 3h)', async () => {
+    // A escala do dia é 12:00-15:00Z (3h). Serviço de 30 min → 6 slots.
+    const service = await prisma.service.create({
+      data: { tenantId, name: 'Corte 30', durationMinutes: 30, price: 40 },
+    });
+
+    const response = await authed(
+      'get',
+      `/api/v1/operational-schedules/${scheduleId}/slots?date=${WEDNESDAY}&serviceId=${service.id}`,
+    ).expect(200);
+    const body = response.body as { slots: { startAt: string; endAt: string }[] };
+
+    expect(body.slots).toHaveLength(6);
+    expect(body.slots[0]?.startAt).toBe('2026-07-15T12:00:00.000Z');
+    expect(body.slots[0]?.endAt).toBe('2026-07-15T12:30:00.000Z');
+    expect(body.slots[5]?.startAt).toBe('2026-07-15T14:30:00.000Z');
+  });
 });

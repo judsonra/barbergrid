@@ -13,6 +13,7 @@ import type {
   IAvailabilityResponse,
   IScheduleAssignment,
   IScheduleBlock,
+  ISlotsResponse,
 } from '@barbershop/contracts';
 import { UserRole } from '../../generated/prisma/enums';
 import { Roles } from '../auth/roles.decorator';
@@ -20,6 +21,7 @@ import { AvailabilityService } from './availability.service';
 import { AvailabilityQueryDto } from './dto/availability-query.dto';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { CreateBlockDto } from './dto/create-block.dto';
+import { SlotsQueryDto } from './dto/slots-query.dto';
 import { SchedulingService } from './scheduling.service';
 
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.RECEPTIONIST, UserRole.PROFESSIONAL)
@@ -36,6 +38,19 @@ export class SchedulingController {
     @Query() query: AvailabilityQueryDto,
   ): Promise<IAvailabilityResponse> {
     return this.availabilityService.forDate(scheduleId, query.date);
+  }
+
+  @Get('slots')
+  slots(
+    @Param('scheduleId', ParseUUIDPipe) scheduleId: string,
+    @Query() query: SlotsQueryDto,
+  ): Promise<ISlotsResponse> {
+    return this.availabilityService.slots(
+      scheduleId,
+      query.serviceId,
+      query.date,
+      query.granularity,
+    );
   }
 
   @Get('assignments')

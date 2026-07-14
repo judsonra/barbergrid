@@ -48,3 +48,19 @@ export interface IAvailabilityResponse {
   timeZone: string;
   windows: IAvailabilityWindow[];
 }
+
+/** Horário candidato para agendamento de um serviço (instantes em UTC). */
+export interface ISlot {
+  startAt: string; // ISO UTC
+  endAt: string;
+  professionalId: string;
+  professionalName: string;
+}
+
+export interface ISlotsResponse {
+  operationalScheduleId: string;
+  serviceId: string;
+  date: string;
+  timeZone: string;
+  slots: ISlot[];
+}
