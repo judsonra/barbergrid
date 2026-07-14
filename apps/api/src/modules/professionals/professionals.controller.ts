@@ -14,6 +14,7 @@ import { UserRole } from '../../generated/prisma/enums';
 import { Roles } from '../auth/roles.decorator';
 import { CreateProfessionalDto } from './dto/create-professional.dto';
 import { ListProfessionalsQueryDto } from './dto/list-professionals-query.dto';
+import { SetProfessionalServicesDto } from './dto/set-professional-services.dto';
 import { SetProfessionalUnitsDto } from './dto/set-professional-units.dto';
 import { UpdateProfessionalDto } from './dto/update-professional.dto';
 import { ProfessionalsService } from './professionals.service';
@@ -55,6 +56,15 @@ export class ProfessionalsController {
     @Body() dto: SetProfessionalUnitsDto,
   ): Promise<IProfessional> {
     return this.professionalsService.setUnits(id, dto);
+  }
+
+  @Put(':id/services')
+  @Roles(UserRole.OWNER, UserRole.ADMIN)
+  setServices(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetProfessionalServicesDto,
+  ): Promise<IProfessional> {
+    return this.professionalsService.setServices(id, dto);
   }
 
   @Post(':id/activate')

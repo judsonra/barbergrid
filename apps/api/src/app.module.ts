@@ -8,6 +8,7 @@ import { HealthModule } from './modules/health/health.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { OperationalSchedulesModule } from './modules/operational-schedules/operational-schedules.module';
 import { ProfessionalsModule } from './modules/professionals/professionals.module';
+import { ServicesModule } from './modules/services/services.module';
 import { UnitsModule } from './modules/units/units.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { UnitsModule } from './modules/units/units.module';
     UnitsModule,
     ProfessionalsModule,
     OperationalSchedulesModule,
+    ServicesModule,
   ],
 })
 export class AppModule implements NestModule {

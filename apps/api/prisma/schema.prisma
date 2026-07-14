@@ -74,6 +74,7 @@ model Tenant {
   units                 Unit[]
   professionals         Professional[]
   professionalUnits     ProfessionalUnit[]
+  professionalServices  ProfessionalService[]
   operationalSchedules  OperationalSchedule[]
   scheduleAssignments   OperationalScheduleProfessional[]
   services              Service[]
@@ -135,10 +136,11 @@ model Professional {
   createdAt DateTime       @default(now()) @map("created_at")
   updatedAt DateTime       @updatedAt @map("updated_at")
 
-  tenant              Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  professionalUnits   ProfessionalUnit[]
-  scheduleAssignments OperationalScheduleProfessional[]
-  appointments        Appointment[]
+  tenant               Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professionalUnits    ProfessionalUnit[]
+  professionalServices ProfessionalService[]
+  scheduleAssignments  OperationalScheduleProfessional[]
+  appointments         Appointment[]
 
   @@index([tenantId])
   @@map("professionals")
@@ -228,11 +230,32 @@ model Service {
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  appointments Appointment[]
+  tenant               Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  appointments         Appointment[]
+  professionalServices ProfessionalService[]
 
   @@index([tenantId, status])
   @@map("services")
+}
+
+/// Vínculo do profissional com os serviços que executa.
+model ProfessionalService {
+  id             String         @id @default(uuid(7))
+  tenantId       String         @map("tenant_id")
+  professionalId String         @map("professional_id")
+  serviceId      String         @map("service_id")
+  status         ResourceStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([professionalId, serviceId])
+  @@index([tenantId])
+  @@index([tenantId, serviceId])
+  @@map("professional_services")
 }
 
 model Customer {

@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   IPaginatedResponse,
   IProfessional,
+  IProfessionalServiceLink,
   IProfessionalUnitLink,
 } from '@barbershop/contracts';
 import { ResourceStatus } from '../../generated/prisma/enums';
@@ -10,17 +11,28 @@ import { TENANT_PRISMA, TenantPrismaClient } from '../../infrastructure/prisma/t
 import { TenantContextService } from '../../infrastructure/tenant-context/tenant-context.service';
 import { CreateProfessionalDto } from './dto/create-professional.dto';
 import { ListProfessionalsQueryDto } from './dto/list-professionals-query.dto';
+import { SetProfessionalServicesDto } from './dto/set-professional-services.dto';
 import { SetProfessionalUnitsDto } from './dto/set-professional-units.dto';
 import { UpdateProfessionalDto } from './dto/update-professional.dto';
 
-type ProfessionalWithUnits = Professional & {
+type ProfessionalWithLinks = Professional & {
   professionalUnits: { unitId: string; status: ResourceStatus; unit: { name: string } }[];
+  professionalServices: {
+    serviceId: string;
+    status: ResourceStatus;
+    service: { name: string };
+  }[];
 };
 
-function toResponse(professional: ProfessionalWithUnits): IProfessional {
+function toResponse(professional: ProfessionalWithLinks): IProfessional {
   const units: IProfessionalUnitLink[] = professional.professionalUnits.map((link) => ({
     unitId: link.unitId,
     unitName: link.unit.name,
+    status: link.status,
+  }));
+  const services: IProfessionalServiceLink[] = professional.professionalServices.map((link) => ({
+    serviceId: link.serviceId,
+    serviceName: link.service.name,
     status: link.status,
   }));
 
@@ -31,14 +43,18 @@ function toResponse(professional: ProfessionalWithUnits): IProfessional {
     phone: professional.phone,
     status: professional.status,
     units,
+    services,
     createdAt: professional.createdAt.toISOString(),
     updatedAt: professional.updatedAt.toISOString(),
   };
 }
 
-const INCLUDE_UNITS = {
+const INCLUDE_LINKS = {
   professionalUnits: {
     include: { unit: { select: { name: true } } },
+  },
+  professionalServices: {
+    include: { service: { select: { name: true } } },
   },
 } as const;
 
@@ -77,7 +93,7 @@ export class ProfessionalsService {
     const [items, total] = await Promise.all([
       this.prisma.professional.findMany({
         where,
-        include: INCLUDE_UNITS,
+        include: INCLUDE_LINKS,
         orderBy: { name: 'asc' },
         skip: query.skip,
         take: query.pageSize,
@@ -86,7 +102,7 @@ export class ProfessionalsService {
     ]);
 
     return {
-      items: (items as ProfessionalWithUnits[]).map(toResponse),
+      items: (items as ProfessionalWithLinks[]).map(toResponse),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -96,7 +112,7 @@ export class ProfessionalsService {
   async findById(id: string): Promise<IProfessional> {
     const professional = await this.prisma.professional.findUnique({
       where: { id },
-      include: INCLUDE_UNITS,
+      include: INCLUDE_LINKS,
     });
     if (!professional) {
       throw new NotFoundException('Professional not found');
@@ -162,6 +178,53 @@ export class ProfessionalsService {
           tenantId: this.tenantContext.tenantId,
           professionalId: id,
           unitId,
+        },
+      });
+    }
+
+    return this.findById(id);
+  }
+
+  /**
+   * Define o conjunto de serviços que o profissional executa.
+   * Mesmo comportamento de setUnits: remoções desativam, reinclusões reativam.
+   */
+  async setServices(id: string, dto: SetProfessionalServicesDto): Promise<IProfessional> {
+    await this.findById(id);
+
+    if (dto.serviceIds.length > 0) {
+      const validServices = await this.prisma.service.count({
+        where: { id: { in: dto.serviceIds } },
+      });
+      if (validServices !== dto.serviceIds.length) {
+        throw new NotFoundException('One or more services were not found');
+      }
+    }
+
+    const existingLinks = await this.prisma.professionalService.findMany({
+      where: { professionalId: id },
+    });
+    const requested = new Set(dto.serviceIds);
+
+    for (const link of existingLinks) {
+      const targetStatus = requested.has(link.serviceId)
+        ? ResourceStatus.ACTIVE
+        : ResourceStatus.INACTIVE;
+      if (link.status !== targetStatus) {
+        await this.prisma.professionalService.update({
+          where: { id: link.id },
+          data: { status: targetStatus },
+        });
+      }
+      requested.delete(link.serviceId);
+    }
+
+    for (const serviceId of requested) {
+      await this.prisma.professionalService.create({
+        data: {
+          tenantId: this.tenantContext.tenantId,
+          professionalId: id,
+          serviceId,
         },
       });
     }

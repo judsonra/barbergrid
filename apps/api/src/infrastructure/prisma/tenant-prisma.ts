@@ -9,6 +9,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'Unit',
   'Professional',
   'ProfessionalUnit',
+  'ProfessionalService',
   'OperationalSchedule',
   'OperationalScheduleProfessional',
   'Service',

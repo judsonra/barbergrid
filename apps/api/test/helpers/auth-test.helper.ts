@@ -78,6 +78,7 @@ export async function removeTestTenant(prisma: PrismaService, sub: string): Prom
   await prisma.operationalScheduleProfessional.deleteMany({ where: { tenantId } });
   await prisma.operationalSchedule.deleteMany({ where: { tenantId } });
   await prisma.professionalUnit.deleteMany({ where: { tenantId } });
+  await prisma.professionalService.deleteMany({ where: { tenantId } });
   await prisma.professional.deleteMany({ where: { tenantId } });
   await prisma.service.deleteMany({ where: { tenantId } });
   await prisma.customer.deleteMany({ where: { tenantId } });

@@ -1,3 +1,4 @@
+import type { IProfessionalServiceLink } from '../services/service.contract';
 import type { ResourceStatusValue } from '../units/unit.contract';
 
 export interface IProfessionalUnitLink {
@@ -13,6 +14,7 @@ export interface IProfessional {
   phone: string | null;
   status: ResourceStatusValue;
   units: IProfessionalUnitLink[];
+  services: IProfessionalServiceLink[];
   createdAt: string;
   updatedAt: string;
 }
