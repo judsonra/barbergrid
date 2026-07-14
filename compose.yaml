@@ -21,6 +21,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-barbershop}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obrigatoria}@postgres:5432/${POSTGRES_DB:-barbershop}
       REDIS_URL: redis://redis:6379
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
+      KEYCLOAK_ISSUER_URL: ${KEYCLOAK_ISSUER_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-barbershop}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-barbershop-web}
       S3_ENDPOINT: http://minio:9000

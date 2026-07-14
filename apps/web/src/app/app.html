@@ -1,6 +1,20 @@
 <main class="app-shell">
   <h1>{{ title() }}</h1>
   <p>Plataforma SaaS para gestão de barbearias.</p>
+
+  @if (auth.authenticated()) {
+    <p>
+      Autenticado como <strong>{{ auth.user()?.name ?? auth.user()?.email }}</strong>
+    </p>
+    <button type="button" (click)="loadProfile()">Carregar perfil da API</button>
+    <button type="button" (click)="logout()">Sair</button>
+
+    @if (me(); as profile) {
+      <pre>{{ profile | json }}</pre>
+    }
+  } @else {
+    <button type="button" (click)="login()">Entrar</button>
+  }
 </main>
 
 <router-outlet />

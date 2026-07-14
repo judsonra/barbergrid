@@ -36,17 +36,17 @@ erDiagram
 
 ## Entidades
 
-| Tabela                               | Papel                                                                                                    |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `tenants`                            | Barbearia (raiz do isolamento multitenant); `slug` único global.                                          |
+| Tabela                               | Papel                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `tenants`                            | Barbearia (raiz do isolamento multitenant); `slug` único global.                                             |
 | `user_profiles`                      | Perfil local do usuário Keycloak (`keycloak_sub` único); papel RBAC (OWNER/ADMIN/RECEPTIONIST/PROFESSIONAL). |
-| `units`                              | Unidades físicas da barbearia.                                                                             |
-| `professionals`                      | Profissionais; não determinam cobrança.                                                                   |
-| `professional_units`                 | Vínculo N:N profissional ↔ unidade (um profissional atua em várias unidades).                              |
-| `operational_schedules`              | **Agenda Operacional** (exibida como cadeira/sala/estação); só as `ACTIVE` consomem o limite contratado.   |
-| `operational_schedule_professionals` | Escala: profissional × agenda × dia da semana × faixa horária.                                             |
-| `services`                           | Catálogo com duração (minutos) e preço (`decimal(10,2)`).                                                  |
-| `customers`                          | Clientes; busca indexada por nome, telefone e e-mail dentro do tenant.                                     |
+| `units`                              | Unidades físicas da barbearia.                                                                               |
+| `professionals`                      | Profissionais; não determinam cobrança.                                                                      |
+| `professional_units`                 | Vínculo N:N profissional ↔ unidade (um profissional atua em várias unidades).                                |
+| `operational_schedules`              | **Agenda Operacional** (exibida como cadeira/sala/estação); só as `ACTIVE` consomem o limite contratado.     |
+| `operational_schedule_professionals` | Escala: profissional × agenda × dia da semana × faixa horária.                                               |
+| `services`                           | Catálogo com duração (minutos) e preço (`decimal(10,2)`).                                                    |
+| `customers`                          | Clientes; busca indexada por nome, telefone e e-mail dentro do tenant.                                       |
 | `appointments`                       | Compromissos; **sempre associados a uma Agenda Operacional**; profissional opcional (definível pela escala). |
 
 ## Regras críticas refletidas no modelo

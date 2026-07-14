@@ -22,13 +22,13 @@ make logs             # logs agregados
 
 Serviços em desenvolvimento:
 
-| Serviço        | URL                          |
-| -------------- | ---------------------------- |
-| Web (Angular)  | http://localhost:4200        |
-| API (NestJS)   | http://localhost:3000/api/v1 |
-| Keycloak       | http://localhost:8081        |
-| MinIO Console  | http://localhost:9001        |
-| Mailpit        | http://localhost:8025        |
+| Serviço       | URL                          |
+| ------------- | ---------------------------- |
+| Web (Angular) | http://localhost:4200        |
+| API (NestJS)  | http://localhost:3000/api/v1 |
+| Keycloak      | http://localhost:8081        |
+| MinIO Console | http://localhost:9001        |
+| Mailpit       | http://localhost:8025        |
 
 Outros comandos: `make help` lista todos (`test`, `lint`, `build`, `down`, `clean`, `prod-config`, `prod-up`).
 

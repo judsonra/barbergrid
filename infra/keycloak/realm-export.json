@@ -2,11 +2,14 @@
   "realm": "barbershop",
   "enabled": true,
   "displayName": "BarberHub",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "bruteForceProtected": true,
+  "ssoSessionIdleTimeout": 1800,
+  "accessTokenLifespan": 300,
   "clients": [
     {
       "clientId": "barbershop-web",
@@ -15,11 +18,13 @@
       "publicClient": true,
       "protocol": "openid-connect",
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true,
       "redirectUris": ["http://localhost:4200/*", "https://*"],
       "webOrigins": ["+"],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
       }
     }
   ],
@@ -30,5 +35,23 @@
       { "name": "RECEPTIONIST", "description": "Recepção" },
       { "name": "PROFESSIONAL", "description": "Profissional" }
     ]
-  }
+  },
+  "users": [
+    {
+      "username": "owner@demo.local",
+      "email": "owner@demo.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Owner",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "owner-demo-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["OWNER", "default-roles-barbershop"]
+    }
+  ]
 }
