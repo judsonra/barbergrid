@@ -1,6 +1,8 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
+import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-context.middleware';
+import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -9,8 +11,13 @@ import { HealthModule } from './modules/health/health.module';
       isGlobal: true,
       envFilePath: ['.env'],
     }),
+    TenantContextModule,
     PrismaModule,
     HealthModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(TenantContextMiddleware).forRoutes('*');
+  }
+}
