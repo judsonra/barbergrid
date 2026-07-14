@@ -4,14 +4,28 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
-import type { ICreateCustomerRequest, ICustomer } from '@barbershop/contracts';
+import type { IAppointment, ICreateCustomerRequest, ICustomer } from '@barbershop/contracts';
 import { ProfileService } from '../../core/auth/profile.service';
+import { formatDateTime } from '../../shared/datetime.util';
+import {
+  appointmentStatusLabel,
+  appointmentStatusSeverity,
+} from '../appointments/appointment-status.util';
 import { CustomersService } from './customers.service';
 
 @Component({
   selector: 'app-customers-page',
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, TableModule, TextareaModule],
+  imports: [
+    FormsModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    TableModule,
+    TagModule,
+    TextareaModule,
+  ],
   templateUrl: './customers-page.html',
 })
 export class CustomersPage {
@@ -28,6 +42,16 @@ export class CustomersPage {
   protected dialogVisible = signal(false);
   protected editing: ICustomer | null = null;
   protected form: ICreateCustomerRequest = { name: '' };
+
+  // Histórico de atendimentos
+  protected readonly historyVisible = signal(false);
+  protected readonly historyLoading = signal(false);
+  protected readonly history = signal<IAppointment[]>([]);
+  protected historyCustomer: ICustomer | null = null;
+
+  protected readonly statusLabel = appointmentStatusLabel;
+  protected readonly statusSeverity = appointmentStatusSeverity;
+  protected readonly dateTime = formatDateTime;
 
   private lastEvent: TableLazyLoadEvent | null = null;
 
@@ -75,6 +99,20 @@ export class CustomersPage {
     request.subscribe(() => {
       this.dialogVisible.set(false);
       this.reload();
+    });
+  }
+
+  openHistory(customer: ICustomer): void {
+    this.historyCustomer = customer;
+    this.history.set([]);
+    this.historyLoading.set(true);
+    this.historyVisible.set(true);
+    this.service.history(customer.id).subscribe({
+      next: (list) => {
+        this.history.set(list);
+        this.historyLoading.set(false);
+      },
+      error: () => this.historyLoading.set(false),
     });
   }
 

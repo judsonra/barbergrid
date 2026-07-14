@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
+  IAppointment,
   ICreateCustomerRequest,
   ICustomer,
   IPaginatedResponse,
@@ -22,5 +23,9 @@ export class CustomersService {
 
   update(id: string, body: IUpdateCustomerRequest): Observable<ICustomer> {
     return this.api.patch<ICustomer>(`customers/${id}`, body);
+  }
+
+  history(id: string): Observable<IAppointment[]> {
+    return this.api.get<IAppointment[]>(`customers/${id}/appointments`);
   }
 }

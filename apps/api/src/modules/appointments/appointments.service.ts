@@ -105,6 +105,20 @@ export class AppointmentsService {
     return items.map((item) => toAppointmentResponse(item));
   }
 
+  /** Histórico de atendimentos de um cliente (mais recentes primeiro). */
+  async listByCustomer(customerId: string): Promise<IAppointment[]> {
+    const customer = await this.prisma.customer.findUnique({ where: { id: customerId } });
+    if (!customer) {
+      throw new NotFoundException('Customer not found');
+    }
+    const items = await this.prisma.appointment.findMany({
+      where: { customerId },
+      include: APPOINTMENT_INCLUDE,
+      orderBy: { startAt: 'desc' },
+    });
+    return items.map((item) => toAppointmentResponse(item));
+  }
+
   async findById(id: string): Promise<IAppointment> {
     const appointment = await this.prisma.appointment.findUnique({
       where: { id },

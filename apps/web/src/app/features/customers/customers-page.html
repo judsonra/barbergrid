@@ -42,6 +42,13 @@
         <td>{{ customer.email ?? '—' }}</td>
         <td>
           <p-button
+            icon="pi pi-history"
+            severity="secondary"
+            text="true"
+            pTooltip="Histórico"
+            (onClick)="openHistory(customer)"
+          />
+          <p-button
             icon="pi pi-pencil"
             severity="secondary"
             text="true"
@@ -57,6 +64,35 @@
     </ng-template>
   </p-table>
 </div>
+
+<p-dialog
+  [header]="'Histórico — ' + (historyCustomer?.name ?? '')"
+  [(visible)]="historyVisible"
+  [modal]="true"
+  [style]="{ width: '36rem' }"
+>
+  @if (historyLoading()) {
+    <p><i class="pi pi-spin pi-spinner"></i> Carregando…</p>
+  } @else if (history().length === 0) {
+    <p>Este cliente ainda não possui atendimentos.</p>
+  } @else {
+    <ul class="appointment-list">
+      @for (a of history(); track a.id) {
+        <li class="appointment-row">
+          <span class="appt-main">
+            <strong>{{ dateTime(a.startAt) }}</strong> · {{ a.serviceName }}
+            <br />
+            <small
+              >{{ a.operationalScheduleName }} ·
+              {{ a.professionalName ?? 'Sem profissional' }}</small
+            >
+          </span>
+          <p-tag [value]="statusLabel(a.status)" [severity]="statusSeverity(a.status)" />
+        </li>
+      }
+    </ul>
+  }
+</p-dialog>
 
 <p-dialog
   [header]="editing ? 'Editar cliente' : 'Novo cliente'"
