@@ -101,7 +101,7 @@ export class ProfessionalsService {
     if (!professional) {
       throw new NotFoundException('Professional not found');
     }
-    return toResponse(professional as ProfessionalWithUnits);
+    return toResponse(professional);
   }
 
   async update(id: string, dto: UpdateProfessionalDto): Promise<IProfessional> {
