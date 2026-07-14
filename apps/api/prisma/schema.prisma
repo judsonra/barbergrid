@@ -37,6 +37,14 @@ enum ResourceStatus {
   @@map("resource_status")
 }
 
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+
+  @@map("audit_action")
+}
+
 enum AppointmentStatus {
   SCHEDULED
   CONFIRMED
@@ -277,4 +285,25 @@ model Appointment {
   @@index([tenantId, customerId])
   @@index([tenantId, startAt])
   @@map("appointments")
+}
+
+// ---------------------------------------------------------------------------
+// Auditoria
+// ---------------------------------------------------------------------------
+
+/// Trilha de auditoria de create/update/delete dos modelos de negócio.
+/// Escrita pela extensão tenant-scope; nunca alterada ou excluída pela aplicação.
+model AuditLog {
+  id        String      @id @default(uuid(7))
+  tenantId  String      @map("tenant_id")
+  userId    String?     @map("user_id")
+  action    AuditAction
+  entity    String
+  entityId  String?     @map("entity_id")
+  changes   Json?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entity, entityId])
+  @@map("audit_logs")
 }

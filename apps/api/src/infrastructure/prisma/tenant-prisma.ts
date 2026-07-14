@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+import { AuditAction } from '../../generated/prisma/enums';
 import { TenantContextService } from '../tenant-context/tenant-context.service';
 import { PrismaService } from './prisma.service';
 
@@ -52,6 +54,67 @@ function uncapitalize(value: string): string {
   return value.charAt(0).toLowerCase() + value.slice(1);
 }
 
+const AUDIT_ACTION_BY_OPERATION: Record<string, AuditAction> = {
+  create: AuditAction.CREATE,
+  createMany: AuditAction.CREATE,
+  update: AuditAction.UPDATE,
+  updateMany: AuditAction.UPDATE,
+  delete: AuditAction.DELETE,
+  deleteMany: AuditAction.DELETE,
+};
+
+const auditLogger = new Logger('AuditTrail');
+
+/** Snapshot serializável (Date/Decimal viram string) das alterações relevantes. */
+function toJsonSnapshot(value: unknown): object | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return JSON.parse(JSON.stringify(value)) as object;
+}
+
+async function recordAudit(
+  prisma: PrismaService,
+  context: TenantContextService,
+  operation: string,
+  model: string,
+  args: IQueryArgs,
+  result: unknown,
+): Promise<void> {
+  const action = AUDIT_ACTION_BY_OPERATION[operation];
+  if (!action) {
+    return;
+  }
+
+  const entityId =
+    result && typeof result === 'object' && 'id' in result
+      ? String((result).id)
+      : undefined;
+
+  const changes = toJsonSnapshot({
+    data: args.data,
+    where: action === AuditAction.CREATE ? undefined : args.where,
+  });
+
+  try {
+    await prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        userId: context.current()?.userId ?? null,
+        action,
+        entity: model,
+        entityId: entityId ?? null,
+        ...(changes !== undefined ? { changes } : {}),
+      },
+    });
+  } catch (error) {
+    auditLogger.error(
+      `Falha ao registrar auditoria de ${operation} em ${model}`,
+      error instanceof Error ? error.stack : String(error),
+    );
+  }
+}
+
 /**
  * Cria um client Prisma com filtro obrigatório de tenant em todos os modelos de negócio.
  *
@@ -81,18 +144,24 @@ export function createTenantScopedClient(prisma: PrismaService, context: TenantC
 
           if (WHERE_FILTERED_OPERATIONS.has(operation)) {
             args.where = { ...(args.where ?? {}), tenantId };
-            return query(args);
+            const result = await query(args);
+            await recordAudit(prisma, context, operation, model, args, result);
+            return result;
           }
 
           if (operation === 'create') {
             args.data = { ...(args.data as Record<string, unknown>), tenantId };
-            return query(args);
+            const result = await query(args);
+            await recordAudit(prisma, context, operation, model, args, result);
+            return result;
           }
 
           if (operation === 'createMany') {
             const rows = Array.isArray(args.data) ? args.data : [args.data ?? {}];
             args.data = rows.map((row) => ({ ...row, tenantId }));
-            return query(args);
+            const result = await query(args);
+            await recordAudit(prisma, context, operation, model, args, result);
+            return result;
           }
 
           if (UNIQUE_TARGET_OPERATIONS.has(operation)) {
@@ -112,7 +181,9 @@ export function createTenantScopedClient(prisma: PrismaService, context: TenantC
               throw new TenantIsolationError(model, operation);
             }
 
-            return query(args);
+            const result = await query(args);
+            await recordAudit(prisma, context, operation, model, args, result);
+            return result;
           }
 
           throw new TenantIsolationError(model, operation);

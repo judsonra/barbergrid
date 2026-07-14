@@ -48,6 +48,7 @@ erDiagram
 | `services`                           | Catálogo com duração (minutos) e preço (`decimal(10,2)`).                                                    |
 | `customers`                          | Clientes; busca indexada por nome, telefone e e-mail dentro do tenant.                                       |
 | `appointments`                       | Compromissos; **sempre associados a uma Agenda Operacional**; profissional opcional (definível pela escala). |
+| `audit_logs`                         | Trilha de auditoria (tenant, usuário, ação, entidade, alterações, data); escrita automática nas mutações.    |
 
 ## Regras críticas refletidas no modelo
 
@@ -63,4 +64,3 @@ erDiagram
 
 - Fase 3: modelo de disponibilidade/exceções e bloqueios de agenda (MVP-0301).
 - Fase 5: `subscriptions`/`billing` com `quantidade_maxima_agendas_operacionais` (MVP-0501+).
-- Fase 1 (MVP-0107): tabela de auditoria.

@@ -1,7 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { IOnboardingResponse } from '@barbershop/contracts';
-import { UserRole } from '../../generated/prisma/enums';
+import { AuditAction, UserRole } from '../../generated/prisma/enums';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { IAuthenticatedUser } from '../auth/authenticated-user';
 import { CreateOnboardingDto } from './dto/create-onboarding.dto';
@@ -51,6 +51,16 @@ export class OnboardingService {
           name: user.name ?? user.email ?? 'Owner',
           email: user.email ?? `${user.sub}@unknown.local`,
           role: UserRole.OWNER,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          tenantId: tenant.id,
+          userId: profile.id,
+          action: AuditAction.CREATE,
+          entity: 'Tenant',
+          entityId: tenant.id,
+          changes: { data: { name: tenant.name, slug: tenant.slug, unitName: unit.name } },
         },
       });
       return { tenant, unit, profile };
