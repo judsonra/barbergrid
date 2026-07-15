@@ -2,13 +2,16 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { HealthService } from './health.service';
+import { NotificationQueueService } from '../../infrastructure/notifications/notification-queue.service';
 
 describe('HealthService', () => {
   let service: HealthService;
   let prismaHealthy: jest.Mock;
+  let redisHealthy: jest.Mock;
 
   beforeEach(async () => {
     prismaHealthy = jest.fn().mockResolvedValue(true);
+    redisHealthy = jest.fn().mockResolvedValue(true);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -22,6 +25,10 @@ describe('HealthService', () => {
         {
           provide: PrismaService,
           useValue: { isHealthy: prismaHealthy },
+        },
+        {
+          provide: NotificationQueueService,
+          useValue: { isHealthy: redisHealthy },
         },
       ],
     }).compile();
@@ -42,7 +49,7 @@ describe('HealthService', () => {
     const result = await service.ready();
 
     expect(result.status).toBe('ok');
-    expect(result.dependencies).toEqual({ database: 'ok' });
+    expect(result.dependencies).toEqual({ database: 'ok', redis: 'ok' });
   });
 
   it('should report readiness error when database is down', async () => {
@@ -51,6 +58,6 @@ describe('HealthService', () => {
     const result = await service.ready();
 
     expect(result.status).toBe('error');
-    expect(result.dependencies).toEqual({ database: 'error' });
+    expect(result.dependencies).toEqual({ database: 'error', redis: 'ok' });
   });
 });

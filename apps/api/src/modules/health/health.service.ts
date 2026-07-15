@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IHealthCheckResponse, IHealthReadyResponse } from '@barbershop/contracts';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { NotificationQueueService } from '../../infrastructure/notifications/notification-queue.service';
 
 const SERVICE_NAME = 'api';
 
@@ -10,6 +11,7 @@ export class HealthService {
   constructor(
     private readonly configService: ConfigService,
     private readonly prismaService: PrismaService,
+    private readonly notificationQueue: NotificationQueueService,
   ) {}
 
   live(): IHealthCheckResponse {
@@ -22,13 +24,17 @@ export class HealthService {
   }
 
   async ready(): Promise<IHealthReadyResponse> {
-    const databaseHealthy = await this.prismaService.isHealthy();
+    const [databaseHealthy, redisHealthy] = await Promise.all([
+      this.prismaService.isHealthy(),
+      this.notificationQueue.isHealthy(),
+    ]);
 
     return {
       ...this.live(),
-      status: databaseHealthy ? 'ok' : 'error',
+      status: databaseHealthy && redisHealthy ? 'ok' : 'error',
       dependencies: {
         database: databaseHealthy ? 'ok' : 'error',
+        redis: redisHealthy ? 'ok' : 'error',
       },
     };
   }

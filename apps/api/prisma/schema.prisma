@@ -45,6 +45,12 @@ enum AuditAction {
   @@map("audit_action")
 }
 
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PUBLISHED
+}
+
 enum AppointmentStatus {
   SCHEDULED
   CONFIRMED
@@ -61,26 +67,27 @@ enum AppointmentStatus {
 // ---------------------------------------------------------------------------
 
 model Tenant {
-  id        String       @id @default(uuid(7))
-  name      String
-  slug      String       @unique
-  status    TenantStatus @default(ACTIVE)
+  id                      String       @id @default(uuid(7))
+  name                    String
+  slug                    String       @unique
+  status                  TenantStatus @default(ACTIVE)
   /// Limite contratado de Agendas Operacionais ativas (migra para Subscription na Fase 5).
-  maxOperationalSchedules Int @default(1) @map("max_operational_schedules")
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @updatedAt @map("updated_at")
+  maxOperationalSchedules Int          @default(1) @map("max_operational_schedules")
+  createdAt               DateTime     @default(now()) @map("created_at")
+  updatedAt               DateTime     @updatedAt @map("updated_at")
 
-  userProfiles          UserProfile[]
-  units                 Unit[]
-  professionals         Professional[]
-  professionalUnits     ProfessionalUnit[]
-  professionalServices  ProfessionalService[]
-  operationalSchedules  OperationalSchedule[]
-  scheduleAssignments   OperationalScheduleProfessional[]
-  scheduleBlocks        ScheduleBlock[]
-  services              Service[]
-  customers             Customer[]
-  appointments          Appointment[]
+  userProfiles         UserProfile[]
+  units                Unit[]
+  professionals        Professional[]
+  professionalUnits    ProfessionalUnit[]
+  professionalServices ProfessionalService[]
+  operationalSchedules OperationalSchedule[]
+  scheduleAssignments  OperationalScheduleProfessional[]
+  scheduleBlocks       ScheduleBlock[]
+  services             Service[]
+  customers            Customer[]
+  appointments         Appointment[]
+  notificationOutbox   NotificationOutbox[]
 
   @@map("tenants")
 }
@@ -200,8 +207,8 @@ model ScheduleBlock {
   tenantId              String   @map("tenant_id")
   operationalScheduleId String   @map("operational_schedule_id")
   reason                String?
-  startAt               DateTime @db.Timestamptz(3) @map("start_at")
-  endAt                 DateTime @db.Timestamptz(3) @map("end_at")
+  startAt               DateTime @map("start_at") @db.Timestamptz(3)
+  endAt                 DateTime @map("end_at") @db.Timestamptz(3)
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
@@ -331,6 +338,28 @@ model Appointment {
   @@index([tenantId, customerId])
   @@index([tenantId, startAt])
   @@map("appointments")
+}
+
+/// Eventos gravados junto da mutação de negócio e entregues posteriormente ao Redis.
+model NotificationOutbox {
+  id          String       @id @default(uuid(7))
+  tenantId    String       @map("tenant_id")
+  eventType   String       @map("event_type")
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedAt    DateTime?    @map("locked_at") @db.Timestamptz(3)
+  publishedAt DateTime?    @map("published_at") @db.Timestamptz(3)
+  lastError   String?      @map("last_error")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([status, availableAt])
+  @@index([tenantId, createdAt])
+  @@map("notification_outbox")
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthHttpService } from './health/health-http.service';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -8,6 +9,7 @@ import { HealthHttpService } from './health/health-http.service';
       isGlobal: true,
       envFilePath: ['.env'],
     }),
+    NotificationsModule,
   ],
   providers: [HealthHttpService],
 })

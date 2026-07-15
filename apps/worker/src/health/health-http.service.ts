@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import { createServer, Server, ServerResponse } from 'http';
 import type { IHealthCheckResponse, IHealthReadyResponse } from '@barbershop/contracts';
+import { NotificationRuntimeService } from '../notifications/notification-runtime.service';
 
 const SERVICE_NAME = 'worker';
 
@@ -14,7 +15,10 @@ export class HealthHttpService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(HealthHttpService.name);
   private server: Server | undefined;
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly notifications: NotificationRuntimeService,
+  ) {}
 
   onModuleInit(): void {
     const port = Number(this.configService.get<string>('WORKER_PORT', '3001'));
@@ -25,7 +29,7 @@ export class HealthHttpService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       if (req.url === '/health/ready') {
-        this.respond(res, 200, this.ready());
+        void this.ready().then((body) => this.respond(res, body.status === 'ok' ? 200 : 503, body));
         return;
       }
       this.respond(res, 404, { message: 'Not Found' });
@@ -49,11 +53,12 @@ export class HealthHttpService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  ready(): IHealthReadyResponse {
-    // Verificação real do Redis será adicionada com o BullMQ (Fase 4).
+  async ready(): Promise<IHealthReadyResponse> {
+    const redisHealthy = await this.notifications.isHealthy();
     return {
       ...this.live(),
-      dependencies: {},
+      status: redisHealthy ? 'ok' : 'error',
+      dependencies: { redis: redisHealthy ? 'ok' : 'error' },
     };
   }
 

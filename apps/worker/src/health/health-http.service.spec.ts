@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { get } from 'http';
 import { HealthHttpService } from './health-http.service';
+import { NotificationRuntimeService } from '../notifications/notification-runtime.service';
 
 const TEST_PORT = '3199';
 
@@ -40,6 +41,10 @@ describe('HealthHttpService', () => {
             ),
           },
         },
+        {
+          provide: NotificationRuntimeService,
+          useValue: { isHealthy: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -63,7 +68,7 @@ describe('HealthHttpService', () => {
     const response = await httpGetStatus('/health/ready');
 
     expect(response.statusCode).toBe(200);
-    expect(response.body).toMatchObject({ status: 'ok', dependencies: {} });
+    expect(response.body).toMatchObject({ status: 'ok', dependencies: { redis: 'ok' } });
   });
 
   it('GET unknown path returns 404', async () => {

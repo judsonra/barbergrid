@@ -8,5 +8,6 @@ describe('WorkerModule', () => {
     }).compile();
 
     expect(moduleRef).toBeDefined();
+    await moduleRef.close();
   });
 });

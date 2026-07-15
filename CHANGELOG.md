@@ -8,6 +8,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ### Added
 
+- MVP-0401 a MVP-0405: filas BullMQ para e-mails e lembretes, outbox transacional com publicação recuperável, retry/backoff/timeout/deduplicação e dead-letter; templates de criação, reagendamento, cancelamento e lembrete via provider SMTP desacoplado; lembrete configurável (24h), revalidado no PostgreSQL; readiness de Redis na API e no worker. Ver `docs/fase-4-notificacoes.md`.
+
 - MVP-0307: persistência em UTC e testes de timezone — colunas de instante (`appointments`, `schedule_blocks`) convertidas para `timestamptz`; sessão do banco fixada em UTC no adapter Prisma (fuso de negócio aplicado só na aplicação via Intl). Teste e2e prova que um horário de 09:00 local é persistido como 12:00Z no banco (`AT TIME ZONE`), exposto como 12:00Z pela API e preservado no round-trip; horários permanecem corretos em API, banco e interface.
 - MVP-0306: histórico do atendimento na ficha do cliente — `GET /customers/:id/appointments` retorna os agendamentos do cliente (concluídos, cancelados e demais estados), mais recentes primeiro; no frontend, botão "Histórico" na lista de clientes abre um diálogo com data/hora local, serviço, agenda/profissional e status.
 - MVP-0304: visão de agenda no frontend — página `/agenda` com visão diária e semanal, navegação de data, filtros por unidade, agenda e profissional; lista de agendamentos por dia com horário local (America/Sao_Paulo), status e ações de ciclo de vida (confirmar/iniciar/concluir/cancelar/faltou); diálogo de novo agendamento com busca de slots por agenda/serviço/data. Utilitário de fuso no frontend (mesma lógica do backend) com testes; verificado no navegador com login real.

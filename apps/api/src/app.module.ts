@@ -4,6 +4,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { TenantContextMiddleware } from './infrastructure/tenant-context/tenant-context.middleware';
 import { TenantContextModule } from './infrastructure/tenant-context/tenant-context.module';
+import { NotificationsInfrastructureModule } from './infrastructure/notifications/notifications.module';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -24,6 +25,7 @@ import { UnitsModule } from './modules/units/units.module';
     }),
     TenantContextModule,
     PrismaModule,
+    NotificationsInfrastructureModule,
     AuthModule,
     HealthModule,
     OnboardingModule,

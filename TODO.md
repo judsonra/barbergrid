@@ -32,3 +32,17 @@ Conforme `docs/00-prompt-core.txt`, conflitos entre documentos são registrados 
 ## Dúvidas em aberto
 
 - Nenhuma no momento.
+
+## Fases concluídas
+
+### Fase 4 — Filas e notificações (MVP-0401 a MVP-0405)
+
+- BullMQ configurado com filas separadas para e-mails, lembretes e dead-letter.
+- Outbox transacional no PostgreSQL garante recuperação da publicação quando o Redis estiver indisponível.
+- Criação, reagendamento e cancelamento geram notificações por e-mail via provider SMTP desacoplado.
+- Lembretes são agendados 24 horas antes, substituídos no reagendamento, removidos no cancelamento e revalidados pelo worker antes do envio.
+- Retry exponencial, timeout, deduplicação, logs estruturados e readiness de Redis implementados na API e no worker.
+- Migração aplicada e validada; testes unitários, 80 testes e2e, lint e builds concluídos com sucesso.
+- Detalhes operacionais registrados em `docs/fase-4-notificacoes.md`.
+
+**Próxima etapa:** Fase 5 — Assinaturas, limites e billing (MVP-0501 em diante).

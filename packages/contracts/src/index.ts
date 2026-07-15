@@ -1,4 +1,5 @@
 export * from './appointments/appointment.contract';
+export * from './notifications/notification.contract';
 export * from './auth/auth.contract';
 export * from './common/pagination.contract';
 export * from './customers/customer.contract';

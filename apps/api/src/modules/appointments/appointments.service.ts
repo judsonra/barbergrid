@@ -3,10 +3,19 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { IAppointment, IAvailabilityWindow } from '@barbershop/contracts';
+import {
+  NOTIFICATION_CONTRACT_VERSION,
+  type AppointmentNotificationEventType,
+  type IAppointment,
+  type IAppointmentNotificationEvent,
+  type IAvailabilityWindow,
+} from '@barbershop/contracts';
+import { randomUUID } from 'crypto';
 import { AppointmentStatus, AuditAction, ResourceStatus } from '../../generated/prisma/enums';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { TENANT_PRISMA, TenantPrismaClient } from '../../infrastructure/prisma/tenant-prisma';
 import { TenantContextService } from '../../infrastructure/tenant-context/tenant-context.service';
@@ -39,6 +48,8 @@ interface IReservation {
 
 @Injectable()
 export class AppointmentsService {
+  private readonly logger = new Logger(AppointmentsService.name);
+
   constructor(
     @Inject(TENANT_PRISMA) private readonly prisma: TenantPrismaClient,
     private readonly rawPrisma: PrismaService,
@@ -81,6 +92,7 @@ export class AppointmentsService {
         notes: dto.notes ?? null,
       },
       AuditAction.CREATE,
+      'APPOINTMENT_CREATED',
     );
     return this.findById(id);
   }
@@ -166,6 +178,7 @@ export class AppointmentsService {
         notes: appointment.notes,
       },
       AuditAction.UPDATE,
+      'APPOINTMENT_RESCHEDULED',
       id,
     );
     return this.findById(id);
@@ -184,7 +197,7 @@ export class AppointmentsService {
   }
 
   cancel(id: string): Promise<IAppointment> {
-    return this.transition(id, AppointmentStatus.CANCELED);
+    return this.cancelWithNotification(id);
   }
 
   noShow(id: string): Promise<IAppointment> {
@@ -200,6 +213,34 @@ export class AppointmentsService {
     return this.findById(id);
   }
 
+  private async cancelWithNotification(id: string): Promise<IAppointment> {
+    const appointment = await this.getEntity(id);
+    if (!canTransition(appointment.status, AppointmentStatus.CANCELED)) {
+      throw new ConflictException(
+        `Transição inválida: ${appointment.status} → ${AppointmentStatus.CANCELED}`,
+      );
+    }
+    const tenantId = this.tenantContext.tenantId;
+    await this.rawPrisma.$transaction(async (tx) => {
+      await tx.appointment.update({
+        where: { id, tenantId },
+        data: { status: AppointmentStatus.CANCELED },
+      });
+      await tx.auditLog.create({
+        data: {
+          tenantId,
+          userId: this.tenantContext.current()?.userId ?? null,
+          action: AuditAction.UPDATE,
+          entity: 'Appointment',
+          entityId: id,
+          changes: { data: { status: AppointmentStatus.CANCELED } },
+        },
+      });
+      await this.writeNotificationEvent(tx, id, tenantId, 'APPOINTMENT_CANCELED');
+    });
+    return this.findById(id);
+  }
+
   /**
    * Reserva o horário sob lock do tenant+agenda, impedindo dupla reserva concorrente.
    * Em reagendamento, `excludeId` exclui o próprio agendamento da checagem de conflito.
@@ -207,6 +248,7 @@ export class AppointmentsService {
   private async reserve(
     reservation: IReservation,
     action: AuditAction,
+    notificationType: AppointmentNotificationEventType,
     excludeId?: string,
   ): Promise<string> {
     const { tenantId, scheduleId } = reservation;
@@ -274,7 +316,65 @@ export class AppointmentsService {
           },
         },
       });
+      await this.writeNotificationEvent(tx, appointmentId, tenantId, notificationType);
       return appointmentId;
+    });
+  }
+
+  private async writeNotificationEvent(
+    tx: Prisma.TransactionClient,
+    appointmentId: string,
+    tenantId: string,
+    type: AppointmentNotificationEventType,
+  ): Promise<void> {
+    const appointment = await tx.appointment.findUniqueOrThrow({
+      where: { id: appointmentId, tenantId },
+      include: {
+        customer: true,
+        service: true,
+        unit: true,
+        professional: true,
+        operationalSchedule: true,
+      },
+    });
+    if (!appointment.customer.email) {
+      this.logger.log(
+        JSON.stringify({
+          event: 'notification.skipped',
+          reason: 'customer_without_email',
+          appointmentId,
+        }),
+      );
+      return;
+    }
+
+    const eventId = randomUUID();
+    const event: IAppointmentNotificationEvent = {
+      version: NOTIFICATION_CONTRACT_VERSION,
+      eventId,
+      tenantId,
+      appointmentId,
+      type,
+      occurredAt: new Date().toISOString(),
+      snapshot: {
+        customerName: appointment.customer.name,
+        customerEmail: appointment.customer.email,
+        serviceName: appointment.service.name,
+        unitName: appointment.unit.name,
+        professionalName: appointment.professional?.name ?? null,
+        operationalScheduleName: appointment.operationalSchedule.displayName,
+        startAt: appointment.startAt.toISOString(),
+        endAt: appointment.endAt.toISOString(),
+        timeZone: this.availabilityService.timeZone,
+      },
+    };
+    await tx.notificationOutbox.create({
+      data: {
+        id: eventId,
+        tenantId,
+        eventType: type,
+        payload: event as unknown as Prisma.InputJsonValue,
+      },
     });
   }
 
